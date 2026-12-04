@@ -12,6 +12,7 @@
     "format": "prettier --write ."
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "@vitejs/plugin-react": "^5.0.0",
     "fflate": "^0.8.3",
     "lucide-react": "^0.468.0",

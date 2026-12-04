@@ -1,3 +1,4 @@
+import { createClient } from "@supabase/supabase-js";
 import {
   BUSINESS_UNIT_SEGMENTS,
   BUSINESS_UNITS,
@@ -9,11 +10,10 @@ import {
 } from "../constants";
 import { mockOpportunities } from "../data/mockData";
 import { validateQuotation } from "../utils/money";
-import type { ClientDraft, ClientOption, CurrentUser, FunnelStage, OfficialSalesSegment, Opportunity, OpportunityHistory, OptionLists, SalesSegment, UserRole } from "../types";
+import type { ClientDraft, ClientOption, CurrentUser, FunnelStage, OfficialSalesSegment, Opportunity, OpportunityHistory, OptionLists, UserRole } from "../types";
 
 const STORAGE_KEY = "crm-kanban-opportunities";
 const OPTION_STORAGE_KEY = "crm-kanban-options";
-const AUTH_STORAGE_KEY = "crm-kanban-auth";
 
 const rawSupabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -21,32 +21,52 @@ const supabaseUrl = normalizeSupabaseUrl(rawSupabaseUrl);
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 
-let authSession: AuthSession | null = readStoredSession();
+// O client é sempre criado, mesmo sem configuração real (com valores placeholder),
+// para simplificar o módulo: toda chamada de rede já é protegida por
+// `isSupabaseConfigured` antes de usar `supabase`. A indireção em `fetch` (chamando
+// `globalThis.fetch` dentro de uma arrow function, em vez de referenciá-lo direto)
+// permite que os testes substituam `globalThis.fetch` a qualquer momento, mesmo
+// depois deste client já ter sido criado.
+const supabase = createClient(
+  supabaseUrl || "https://placeholder.supabase.co",
+  supabaseAnonKey || "placeholder-anon-key",
+  {
+    global: {
+      fetch: (...args: Parameters<typeof fetch>) => globalThis.fetch(...args),
+    },
+  },
+);
 
-export function getStoredSession() {
-  return authSession;
+// Quando o Supabase está configurado mas uma chamada falha (rede, 5xx), as
+// funções de load abaixo caem para dados locais em vez de travar o app. Essa
+// flag deixa esse fallback visível para a UI avisar o usuário, em vez de só
+// registrar um console.warn que ninguém vê.
+export let lastLoadUsedFallback = false;
+
+function assertNoError(error: { message: string } | null, status: number): void {
+  if (error) {
+    throw new Error(`Erro Supabase ${status}: ${error.message}`);
+  }
 }
 
 export async function signIn(email: string, password: string) {
-  const session = await authRequest<AuthSession>("/auth/v1/token?grant_type=password", {
-    method: "POST",
-    body: JSON.stringify({ email, password }),
-  });
-  authSession = session;
-  localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
-  return session;
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw new Error(error.message);
 }
 
-export function signOut() {
-  authSession = null;
-  localStorage.removeItem(AUTH_STORAGE_KEY);
+export async function signOut() {
+  await supabase.auth.signOut();
 }
 
 export async function loadCurrentUser(): Promise<CurrentUser | null> {
-  if (!authSession) return null;
-  const authUser = await authRequest<AuthUser>("/auth/v1/user");
-  const rows = await supabaseRequest<SupabaseCrmUser[]>(`/rest/v1/crm_users?id=eq.${authUser.id}&select=*`);
-  if (rows[0]) return fromSupabaseUser(rows[0]);
+  const { data, error } = await supabase.auth.getUser();
+  const authUser = data.user;
+  if (error || !authUser?.email) return null;
+
+  const { data: rows, error: rowsError, status } = await supabase.from("crm_users").select("*").eq("id", authUser.id);
+  assertNoError(rowsError, status);
+  const user = (rows as SupabaseCrmUser[] | null)?.[0];
+  if (user) return fromSupabaseUser(user);
 
   const fallback: CurrentUser = {
     id: authUser.id,
@@ -61,22 +81,23 @@ export async function loadCurrentUser(): Promise<CurrentUser | null> {
 }
 
 export async function upsertCurrentUser(user: CurrentUser) {
-  await supabaseRequest("/rest/v1/crm_users?on_conflict=id", {
-    method: "POST",
-    headers: {
-      Prefer: "resolution=merge-duplicates",
-    },
-    body: JSON.stringify(toSupabaseUser(user)),
-  });
+  const { error, status } = await supabase.from("crm_users").upsert(toSupabaseUser(user), { onConflict: "id" });
+  assertNoError(error, status);
 }
 
 export async function loadOpportunities(): Promise<Opportunity[]> {
   if (isSupabaseConfigured) {
     try {
-      const rows = await supabaseRequest<SupabaseOpportunity[]>("/rest/v1/opportunities?select=*&order=created_at.desc");
-      return rows.map(fromSupabase).map(normalizeOpportunity);
+      const { data, error, status } = await supabase
+        .from("opportunities")
+        .select("*")
+        .order("created_at", { ascending: false });
+      assertNoError(error, status);
+      lastLoadUsedFallback = false;
+      return ((data ?? []) as SupabaseOpportunity[]).map(fromSupabase).map(normalizeOpportunity);
     } catch (error) {
       console.warn("Supabase indisponível. Usando localStorage.", error);
+      lastLoadUsedFallback = true;
     }
   }
 
@@ -96,23 +117,14 @@ export async function upsertOpportunity(opportunity: Opportunity) {
     return;
   }
 
-  await supabaseRequest("/rest/v1/opportunities", {
-    method: "POST",
-    headers: {
-      Prefer: "resolution=merge-duplicates",
-    },
-    body: JSON.stringify(toSupabase(opportunity)),
-  });
+  const { error, status } = await supabase.from("opportunities").upsert(toSupabase(opportunity));
+  assertNoError(error, status);
 }
 
 export async function deleteOpportunity(id: string) {
   if (!isSupabaseConfigured) return;
-  await supabaseRequest(`/rest/v1/opportunities?id=eq.${encodeURIComponent(id)}`, {
-    method: "DELETE",
-    headers: {
-      Prefer: "return=minimal",
-    },
-  });
+  const { error, status } = await supabase.from("opportunities").delete().eq("id", id);
+  assertNoError(error, status);
 }
 
 export async function recordStageMove(
@@ -122,27 +134,26 @@ export async function recordStageMove(
   user: CurrentUser,
 ) {
   if (!isSupabaseConfigured) return;
-  await supabaseRequest("/rest/v1/opportunity_history", {
-    method: "POST",
-    body: JSON.stringify({
-      opportunity_id: opportunityId,
-      changed_by: user.id,
-      changed_by_name: user.name,
-      changed_by_email: user.email,
-      from_stage: fromStage,
-      to_stage: toStage,
-    }),
+  const { error, status } = await supabase.from("opportunity_history").insert({
+    opportunity_id: opportunityId,
+    changed_by: user.id,
+    changed_by_name: user.name,
+    changed_by_email: user.email,
+    from_stage: fromStage,
+    to_stage: toStage,
   });
+  assertNoError(error, status);
 }
 
 export async function loadOpportunityHistory(opportunityId: string): Promise<OpportunityHistory[]> {
   if (!isSupabaseConfigured) return [];
-  const rows = await supabaseRequest<SupabaseOpportunityHistory[]>(
-    `/rest/v1/opportunity_history?opportunity_id=eq.${encodeURIComponent(
-      opportunityId,
-    )}&select=*&order=changed_at.desc`,
-  );
-  return rows.map(fromSupabaseHistory);
+  const { data, error, status } = await supabase
+    .from("opportunity_history")
+    .select("*")
+    .eq("opportunity_id", opportunityId)
+    .order("changed_at", { ascending: false });
+  assertNoError(error, status);
+  return ((data ?? []) as SupabaseOpportunityHistory[]).map(fromSupabaseHistory);
 }
 
 export async function addClient(client: ClientDraft): Promise<ClientOption> {
@@ -166,13 +177,12 @@ export async function addClient(client: ClientDraft): Promise<ClientOption> {
   }
 
   if (isSupabaseConfigured) {
-    const rows = await supabaseRequest<SupabaseClient[]>("/rest/v1/clients?on_conflict=legal_name&select=id,legal_name,trade_name", {
-      method: "POST",
-      headers: {
-        Prefer: "resolution=merge-duplicates,return=representation",
-      },
-      body: JSON.stringify(toSupabaseClient(normalized)),
-    });
+    const { data, error, status } = await supabase
+      .from("clients")
+      .upsert(toSupabaseClient(normalized), { onConflict: "legal_name" })
+      .select("id,legal_name,trade_name");
+    assertNoError(error, status);
+    const rows = (data ?? []) as SupabaseClient[];
     return toClientOption(rows[0] ?? { id: normalized.legalName, legal_name: normalized.legalName, trade_name: normalized.tradeName });
   }
 
@@ -195,11 +205,16 @@ export async function addClient(client: ClientDraft): Promise<ClientOption> {
 export async function loadOptionLists(): Promise<OptionLists> {
   if (isSupabaseConfigured) {
     try {
-      const [rows, clients] = await Promise.all([
-        supabaseRequest<SupabaseOption[]>("/rest/v1/crm_options?select=option_type,name,segment&order=name.asc"),
-        supabaseRequest<SupabaseClient[]>("/rest/v1/clients?select=id,legal_name,trade_name&order=legal_name.asc"),
+      const [optionsResult, clientsResult] = await Promise.all([
+        supabase.from("crm_options").select("option_type,name,segment").order("name", { ascending: true }),
+        supabase.from("clients").select("id,legal_name,trade_name").order("legal_name", { ascending: true }),
       ]);
+      assertNoError(optionsResult.error, optionsResult.status);
+      assertNoError(clientsResult.error, clientsResult.status);
+      const rows = (optionsResult.data ?? []) as SupabaseOption[];
+      const clients = (clientsResult.data ?? []) as SupabaseClient[];
       const clientOptions = clients.map(toClientOption);
+      lastLoadUsedFallback = false;
       return mergeOptionLists({
         clients: clientOptions.map((client) => client.displayName),
         clientOptions,
@@ -210,6 +225,7 @@ export async function loadOptionLists(): Promise<OptionLists> {
       });
     } catch (error) {
       console.warn("Opções do Supabase indisponíveis. Usando listas locais.", error);
+      lastLoadUsedFallback = true;
     }
   }
 
@@ -228,23 +244,20 @@ export async function addOption(type: keyof OptionLists, name: string, segment?:
 
   if (isSupabaseConfigured) {
     if (type === "clients") {
-      await supabaseRequest("/rest/v1/clients?on_conflict=legal_name", {
-        method: "POST",
-        headers: {
-          Prefer: "resolution=ignore-duplicates",
-        },
-        body: JSON.stringify({ legal_name: normalized, trade_name: normalized }),
-      });
+      const { error, status } = await supabase
+        .from("clients")
+        .upsert({ legal_name: normalized, trade_name: normalized }, { onConflict: "legal_name", ignoreDuplicates: true });
+      assertNoError(error, status);
       return;
     }
 
-    await supabaseRequest("/rest/v1/crm_options?on_conflict=option_type,name,segment", {
-      method: "POST",
-      headers: {
-        Prefer: "resolution=ignore-duplicates",
-      },
-      body: JSON.stringify(toSupabaseOption(type, normalized, segment)),
-    });
+    const { error, status } = await supabase
+      .from("crm_options")
+      .upsert(toSupabaseOption(type, normalized, segment), {
+        onConflict: "option_type,name,segment",
+        ignoreDuplicates: true,
+      });
+    assertNoError(error, status);
     return;
   }
 
@@ -273,26 +286,28 @@ export async function deleteOption(type: keyof OptionLists, name: string, segmen
 
   if (isSupabaseConfigured) {
     if (type === "clients") {
-      await supabaseRequest(`/rest/v1/clients?legal_name=eq.${encodeURIComponent(normalized)}`, {
-        method: "DELETE",
-        headers: {
-          Prefer: "return=minimal",
-        },
-      });
+      const { error, status } = await supabase.from("clients").delete().eq("legal_name", normalized);
+      assertNoError(error, status);
       return;
     }
 
     const optionType = optionListKeyToSupabaseType(type);
-    const segmentFilter = type === "services" && segment ? `&segment=eq.${encodeURIComponent(segment)}` : "";
-    await supabaseRequest(
-      `/rest/v1/crm_options?option_type=eq.${encodeURIComponent(optionType)}&name=eq.${encodeURIComponent(normalized)}${segmentFilter}`,
-      {
-        method: "DELETE",
-        headers: {
-          Prefer: "return=minimal",
-        },
-      },
-    );
+    if (type === "services" && segment) {
+      const { error, status } = await supabase
+        .from("crm_options")
+        .delete()
+        .eq("option_type", optionType)
+        .eq("name", normalized)
+        .eq("segment", segment);
+      assertNoError(error, status);
+    } else {
+      const { error, status } = await supabase
+        .from("crm_options")
+        .delete()
+        .eq("option_type", optionType)
+        .eq("name", normalized);
+      assertNoError(error, status);
+    }
     return;
   }
 
@@ -314,94 +329,6 @@ export async function deleteOption(type: keyof OptionLists, name: string, segmen
           [type]: (current[type] as string[]).filter((option) => option !== normalized),
         });
   localStorage.setItem(OPTION_STORAGE_KEY, JSON.stringify(next));
-}
-
-async function supabaseRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  let response = await fetch(`${supabaseUrl}${path}`, {
-    ...init,
-    headers: {
-      apikey: supabaseAnonKey ?? "",
-      Authorization: `Bearer ${authSession?.access_token ?? supabaseAnonKey}`,
-      "Content-Type": "application/json",
-      ...(init.headers ?? {}),
-    },
-  });
-
-  if (response.status === 401 && authSession?.refresh_token) {
-    await refreshSession();
-    response = await fetch(`${supabaseUrl}${path}`, {
-      ...init,
-      headers: {
-        apikey: supabaseAnonKey ?? "",
-        Authorization: `Bearer ${authSession?.access_token ?? supabaseAnonKey}`,
-        "Content-Type": "application/json",
-        ...(init.headers ?? {}),
-      },
-    });
-  }
-
-  if (!response.ok) {
-    throw new Error(`Erro Supabase ${response.status}: ${await response.text()}`);
-  }
-
-  if (response.status === 204) {
-    return undefined as T;
-  }
-
-  const body = await response.text();
-  return body ? JSON.parse(body) as T : undefined as T;
-}
-
-async function authRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  let response = await fetch(`${supabaseUrl}${path}`, {
-    ...init,
-    headers: {
-      apikey: supabaseAnonKey ?? "",
-      Authorization: `Bearer ${authSession?.access_token ?? supabaseAnonKey}`,
-      "Content-Type": "application/json",
-      ...(init.headers ?? {}),
-    },
-  });
-
-  if (response.status === 401 && authSession?.refresh_token && !path.includes("grant_type=refresh_token")) {
-    await refreshSession();
-    response = await fetch(`${supabaseUrl}${path}`, {
-      ...init,
-      headers: {
-        apikey: supabaseAnonKey ?? "",
-        Authorization: `Bearer ${authSession?.access_token ?? supabaseAnonKey}`,
-        "Content-Type": "application/json",
-        ...(init.headers ?? {}),
-      },
-    });
-  }
-
-  if (!response.ok) {
-    throw new Error(`Erro Auth ${response.status}: ${await response.text()}`);
-  }
-
-  return response.json();
-}
-
-async function refreshSession() {
-  if (!authSession?.refresh_token) return;
-  const response = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=refresh_token`, {
-    method: "POST",
-    headers: {
-      apikey: supabaseAnonKey ?? "",
-      Authorization: `Bearer ${supabaseAnonKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ refresh_token: authSession.refresh_token }),
-  });
-
-  if (!response.ok) {
-    signOut();
-    throw new Error("Sessão expirada. Entre novamente.");
-  }
-
-  authSession = await response.json();
-  localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authSession));
 }
 
 function normalizeSupabaseUrl(url?: string) {
@@ -455,19 +382,6 @@ interface SupabaseClient {
   state?: string | null;
   country?: string | null;
   notes?: string | null;
-}
-
-interface AuthSession {
-  access_token: string;
-  refresh_token: string;
-  expires_in: number;
-  token_type: string;
-  user: AuthUser;
-}
-
-interface AuthUser {
-  id: string;
-  email: string;
 }
 
 interface SupabaseCrmUser {
@@ -720,13 +634,4 @@ function uniqueSorted(values: string[]) {
   return [...new Set(values.filter(Boolean).map((value) => value.trim()))].sort((a, b) =>
     a.localeCompare(b, "pt-BR"),
   );
-}
-
-function readStoredSession(): AuthSession | null {
-  try {
-    const stored = localStorage.getItem(AUTH_STORAGE_KEY);
-    return stored ? JSON.parse(stored) : null;
-  } catch {
-    return null;
-  }
 }
