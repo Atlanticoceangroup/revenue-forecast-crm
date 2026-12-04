@@ -14,8 +14,21 @@ Use **Vercel + Supabase**.
 1. Acesse `https://supabase.com`.
 2. Crie um novo projeto.
 3. Abra `SQL Editor`.
-4. Cole e execute o conteúdo de `supabase.schema.sql`.
-5. Copie:
+4. Execute os arquivos SQL **nesta ordem exata** (não execute só o primeiro —
+   `supabase.schema.sql` sozinho libera leitura/escrita para qualquer usuário
+   autenticado, sem distinção de papel ou base):
+   1. `supabase.schema.sql`
+   2. `supabase.auth-history-permissions.sql`
+   3. `supabase.business-units-clients.sql`
+   4. `supabase.segment-service-options.sql`
+   5. `supabase.seller-options.sql`
+   6. `supabase.alerts-view.sql`
+   7. Todo o conteúdo de `supabase/migrations/`, em ordem de data (ou rode
+      `supabase db push` se tiver o Supabase CLI configurado).
+5. Nunca execute `supabase.public-pilot.sql` — era um atalho temporário para
+   piloto sem login (liberava leitura/escrita anônima) e já está removido do
+   fluxo normal de instalação.
+6. Copie:
    - `Project URL`
    - `anon public key`
 
@@ -65,9 +78,9 @@ Fluxo sugerido:
 - todos editam em tempo real no mesmo banco;
 - exportacao CSV continua disponivel para Google Sheets.
 
-## Alternativa rapida, menos segura
+## Alternativa rapida, menos segura (descontinuada)
 
-E possivel liberar leitura/escrita anonima no Supabase para um piloto interno, mas isso nao e recomendado para dados comerciais reais.
+Havia um atalho para liberar leitura/escrita anônima no Supabase para um piloto interno. Foi removido: os dados são comerciais e sensíveis, e a anon key é pública (vai no bundle do app), então qualquer policy anônima equivale a dado aberto na internet. Sempre use login.
 
 ## Proximas evolucoes
 
