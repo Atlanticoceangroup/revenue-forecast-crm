@@ -5,6 +5,7 @@ import { BUSINESS_UNIT_SEGMENTS, BUSINESS_UNITS, FUNNEL_STAGES, LOSS_REASONS } f
 import type { BusinessUnit, ClientDraft, ClientOption, CurrentUser, Currency, FunnelStage, LeadSource, LeadTemperature, LossReason, OfficialSalesSegment, Opportunity, OptionLists, PredictableRevenueLeadType, Priority, SalesSegment } from "../types";
 import { todayIso } from "../utils/metrics";
 import { CURRENCIES, formatMoney, moneyInput, opportunityCurrency, parseMoney, validateQuotation } from "../utils/money";
+import { opportunityLifecycle } from "../utils/opportunityLifecycle";
 
 interface AddOpportunityFormProps {
   initial?: Opportunity | null;
@@ -105,6 +106,7 @@ export function AddOpportunityForm({
       fee,
       currency,
       enteredAt,
+      createdAt: initial?.createdAt,
       lastInteractionAt: String(data.get("lastInteractionAt")),
       nextStep,
       nextActionDate: nextActionDate || undefined,
@@ -115,11 +117,7 @@ export function AddOpportunityForm({
       priority: data.get("priority") as Priority,
       temperature: data.get("temperature") as LeadTemperature,
       lossReason: stage === "Fechado - Perdido" ? lossReason ?? undefined : undefined,
-      closedAt: stage.startsWith("Fechado") ? (initial?.closedAt ?? todayIso()) : undefined,
-      stageHistory: {
-        ...(initial?.stageHistory ?? { Prospecção: enteredAt }),
-        [stage]: initial?.stageHistory?.[stage] ?? todayIso(),
-      },
+      ...opportunityLifecycle(initial ?? null, stage, enteredAt),
     };
     isSubmittingRef.current = true;
     setIsSubmitting(true);

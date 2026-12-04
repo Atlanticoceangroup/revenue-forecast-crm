@@ -106,12 +106,16 @@ test("API grava bruto, fee e moeda, aceitando sucesso sem corpo", async () => {
     await api.upsertOpportunity({ ...quotation, fee: null });
     assert.equal(body.fee, null);
     globalThis.fetch = async () => new Response(JSON.stringify([{
-      ...body, currency: "USD", fee: "190.00", value: "2349.00",
+      ...body, currency: "USD", fee: "190.00", value: "2349.00", created_at: "2026-11-06T02:00:00Z",
     }]), { status: 200 });
     const loaded = await api.loadOpportunities();
     assert.equal(loaded[0].fee, 190);
     assert.equal(loaded[0].value, 2349);
     assert.equal(loaded[0].currency, "USD");
+    assert.equal(loaded[0].createdAt, "2026-11-06T02:00:00Z");
+    globalThis.fetch = async (_url, init) => { body = JSON.parse(init.body); return new Response(null, { status: 201 }); };
+    await api.upsertOpportunity({ ...quotation, createdAt: "2026-11-06T02:00:00Z" });
+    assert.equal(body.created_at, undefined, "A criação do banco não pode ser sobrescrita ao editar a oportunidade");
     globalThis.fetch = async () => new Response("Falha de gravação", { status: 500 });
     await assert.rejects(api.upsertOpportunity(quotation), /500/);
   } finally { globalThis.fetch = originalFetch; }

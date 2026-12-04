@@ -348,6 +348,7 @@ interface SupabaseOpportunity {
   currency?: Opportunity["currency"];
   fee?: number | null;
   entered_at: string;
+  created_at?: string;
   last_interaction_at: string;
   next_step: string;
   next_action_date?: string;
@@ -417,6 +418,7 @@ function fromSupabase(row: SupabaseOpportunity): Opportunity {
     currency: row.currency ?? "BRL",
     fee: row.fee == null ? null : Number(row.fee),
     enteredAt: row.entered_at,
+    createdAt: row.created_at,
     lastInteractionAt: row.last_interaction_at,
     nextStep: row.next_step,
     nextActionDate: row.next_action_date,

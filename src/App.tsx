@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { DEFAULT_BUSINESS_UNIT, DEFAULT_SERVICES_BY_SEGMENT, LOSS_REASONS } from "./constants";
 import { DashboardMetrics } from "./components/DashboardMetrics";
 import { FiltersBar } from "./components/FiltersBar";
+import { PeriodReport } from "./components/PeriodReport";
 import { FunnelBoard } from "./components/FunnelBoard";
 import { Header } from "./components/Header";
 import { LoginScreen } from "./components/LoginScreen";
@@ -26,6 +27,7 @@ import {
 import type { BusinessUnit, ClientDraft, ClientOption, CurrentUser, Filters, FunnelStage, OfficialSalesSegment, Opportunity, OptionLists } from "./types";
 import { todayIso } from "./utils/metrics";
 import { visibleOpportunitiesForUser } from "./utils/opportunityVisibility";
+import { opportunityLifecycle } from "./utils/opportunityLifecycle";
 
 function App() {
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
@@ -162,13 +164,9 @@ function App() {
       ...sourceOpportunity,
       stage,
       probability: stage === "Fechado - Ganhou" ? 100 : stage === "Fechado - Perdido" ? 0 : sourceOpportunity.probability,
-      closedAt: stage.startsWith("Fechado") ? todayIso() : undefined,
       lossReason: stage === "Fechado - Perdido" ? lossReason : undefined,
       lastInteractionAt: todayIso(),
-      stageHistory: {
-        ...sourceOpportunity.stageHistory,
-        [stage]: sourceOpportunity.stageHistory[stage] ?? todayIso(),
-      },
+      ...opportunityLifecycle(sourceOpportunity, stage, sourceOpportunity.enteredAt),
     };
 
     await upsertOpportunity(movedOpportunity);
@@ -187,8 +185,10 @@ function App() {
   async function handleSave(opportunity: Opportunity) {
     if (!currentUser) return;
     const isCreating = modalMode === "create";
+    const existing = opportunities.find((item) => item.id === opportunity.id);
     const savedOpportunity: Opportunity = {
       ...opportunity,
+      createdAt: existing?.createdAt ?? opportunity.createdAt ?? (!existing ? new Date().toISOString() : undefined),
       businessUnit: selectedBusinessUnit,
       seller:
         currentUser.role === "manager" || currentUser.role === "admin"
@@ -284,6 +284,12 @@ function App() {
         optionLists={optionLists}
         currentUser={currentUser!}
         selectedBusinessUnit={selectedBusinessUnit}
+      />
+      <PeriodReport
+        opportunities={filteredOpportunities}
+        businessUnit={selectedBusinessUnit}
+        generatedBy={currentUser!.name}
+        canExport={currentUser!.role === "admin" || currentUser!.role === "manager"}
       />
       <FunnelBoard
         key={JSON.stringify([selectedBusinessUnit, selectedMonth, filters])}
