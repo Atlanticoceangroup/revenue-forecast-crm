@@ -2,10 +2,9 @@ import { Save } from "lucide-react";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { BUSINESS_UNIT_SEGMENTS, BUSINESS_UNITS, FUNNEL_STAGES, LOSS_REASONS } from "../constants";
-import type { BusinessUnit, ClientDraft, ClientOption, CurrentUser, FunnelStage, LeadSource, LeadTemperature, LossReason, OfficialSalesSegment, Opportunity, OptionLists, PredictableRevenueLeadType, Priority, SalesSegment } from "../types";
+import type { BusinessUnit, ClientDraft, ClientOption, CurrentUser, Currency, FunnelStage, LeadSource, LeadTemperature, LossReason, OfficialSalesSegment, Opportunity, OptionLists, PredictableRevenueLeadType, Priority, SalesSegment } from "../types";
 import { todayIso } from "../utils/metrics";
 import { CURRENCIES, formatMoney, moneyInput, opportunityCurrency, parseMoney, validateQuotation } from "../utils/money";
-import type { Currency } from "../types";
 
 interface AddOpportunityFormProps {
   initial?: Opportunity | null;
