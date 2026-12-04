@@ -36,6 +36,7 @@ export function AddOpportunityForm({
   selectedBusinessUnit,
   defaultCurrency = "BRL",
 }: AddOpportunityFormProps) {
+  const isManager = currentUser.role === "manager" || currentUser.role === "admin";
   const selectedBusinessUnitLabel = BUSINESS_UNITS.find((unit) => unit.id === selectedBusinessUnit)?.label ?? selectedBusinessUnit;
   const availableSegments = BUSINESS_UNIT_SEGMENTS[selectedBusinessUnit];
   const [selectedSegment, setSelectedSegment] = useState<OfficialSalesSegment>(
@@ -160,10 +161,10 @@ export function AddOpportunityForm({
           }
           options={segmentServices}
           resetKey={selectedSegment}
-          onAdd={(value) => onAddOption("services", value, selectedSegment)}
-          onDelete={(value) => onDeleteOption("services", value, selectedSegment)}
+          onAdd={isManager ? (value) => onAddOption("services", value, selectedSegment) : undefined}
+          onDelete={isManager ? (value) => onDeleteOption("services", value, selectedSegment) : undefined}
         />
-        {currentUser.role === "manager" || currentUser.role === "admin" ? (
+        {isManager ? (
           <ManagedSelect
             label="Vendedor"
             name="seller"
@@ -453,7 +454,7 @@ function ManagedSelect({
   name: string;
   defaultValue: string;
   options: string[];
-  onAdd: (value: string) => Promise<void>;
+  onAdd?: (value: string) => Promise<void>;
   onDelete?: (value: string) => Promise<void>;
   resetKey?: string;
 }) {
@@ -468,7 +469,7 @@ function ManagedSelect({
 
   async function handleAdd() {
     const normalized = newValue.trim();
-    if (!normalized) return;
+    if (!onAdd || !normalized) return;
     await onAdd(normalized);
     setValue(normalized);
     setNewValue("");
@@ -489,7 +490,11 @@ function ManagedSelect({
   return (
     <div className="block">
       <span className="mb-1 block text-xs font-bold uppercase tracking-normal text-slate-500">{label}</span>
-      <div className={`grid gap-2 ${onDelete ? "sm:grid-cols-[1fr_auto_auto]" : "sm:grid-cols-[1fr_auto]"}`}>
+      <div
+        className={`grid gap-2 ${
+          onAdd && onDelete ? "sm:grid-cols-[1fr_auto_auto]" : onAdd || onDelete ? "sm:grid-cols-[1fr_auto]" : ""
+        }`}
+      >
         <select
           name={name}
           value={value}
@@ -502,13 +507,15 @@ function ManagedSelect({
             </option>
           ))}
         </select>
-        <button
-          type="button"
-          onClick={() => setIsAdding((current) => !current)}
-          className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600"
-        >
-          Adicionar
-        </button>
+        {onAdd ? (
+          <button
+            type="button"
+            onClick={() => setIsAdding((current) => !current)}
+            className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600"
+          >
+            Adicionar
+          </button>
+        ) : null}
         {onDelete ? (
           <button
             type="button"

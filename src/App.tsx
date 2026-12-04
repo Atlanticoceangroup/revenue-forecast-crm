@@ -9,6 +9,7 @@ import { OpportunityModal } from "./components/OpportunityModal";
 import { exportOpportunitiesWorkbook } from "./utils/exportWorkbook";
 import {
   isSupabaseConfigured,
+  lastLoadUsedFallback,
   addOption,
   addClient,
   deleteOption,
@@ -43,6 +44,7 @@ function App() {
   const [filters, setFilters] = useState<Filters>({ seller: "", stage: "", segment: "", service: "", search: "" });
   const [selected, setSelected] = useState<Opportunity | null>(null);
   const [modalMode, setModalMode] = useState<"view" | "edit" | "create">("view");
+  const [showOfflineFallbackWarning, setShowOfflineFallbackWarning] = useState(false);
 
   useEffect(() => {
     loadCurrentUser()
@@ -53,6 +55,7 @@ function App() {
         const [loadedOpportunities, loadedOptions] = await Promise.all([loadOpportunities(), loadOptionLists()]);
         setOpportunities(loadedOpportunities);
         setOptionLists(loadedOptions);
+        setShowOfflineFallbackWarning(lastLoadUsedFallback);
       })
       .finally(() => setIsLoading(false));
   }, []);
@@ -122,6 +125,7 @@ function App() {
     const [loadedOpportunities, loadedOptions] = await Promise.all([loadOpportunities(), loadOptionLists()]);
     setOpportunities(loadedOpportunities);
     setOptionLists(loadedOptions);
+    setShowOfflineFallbackWarning(lastLoadUsedFallback);
   }
 
   function handleSignOut() {
@@ -167,11 +171,17 @@ function App() {
       },
     };
 
+    await upsertOpportunity(movedOpportunity);
     setOpportunities((current) =>
       current.map((opportunity) => (opportunity.id === id ? movedOpportunity : opportunity)),
     );
-    await upsertOpportunity(movedOpportunity);
-    await recordStageMove(id, sourceOpportunity.stage, stage, currentUser);
+    // A etapa já foi salva acima; uma falha só no registro de histórico não deve
+    // fazer a UI dizer que a mudança de etapa não foi confirmada.
+    try {
+      await recordStageMove(id, sourceOpportunity.stage, stage, currentUser);
+    } catch (error) {
+      console.warn("Não foi possível registrar o histórico da movimentação.", error);
+    }
   }
 
   async function handleSave(opportunity: Opportunity) {
@@ -256,6 +266,13 @@ function App() {
         onBusinessUnitChange={handleBusinessUnitChange}
         onSignOut={handleSignOut}
       />
+      {showOfflineFallbackWarning && (
+        <div className="mx-auto max-w-[1800px] px-4 pt-4 sm:px-6">
+          <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
+            Não foi possível conectar ao Supabase agora. Exibindo dados locais, que podem estar desatualizados — evite exportar relatórios até a conexão voltar.
+          </div>
+        </div>
+      )}
       <DashboardMetrics
         opportunities={visibleOpportunities}
         selectedMonth={selectedMonth}
