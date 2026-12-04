@@ -2,6 +2,10 @@ import { BUSINESS_UNITS, FUNNEL_STAGES } from "../constants";
 import type { BusinessUnit, Currency, Opportunity } from "../types";
 import { calculateMetrics, calculateMonthlyMetrics, daysBetween, sumFees } from "./metrics";
 import { CURRENCIES, opportunityCurrency, opportunityFee } from "./money";
+import { calculatePeriodReport, periodChange, REPORT_CRITERIA, reportOpportunities } from "./periodMetrics";
+import type { ReportCriterion } from "./periodMetrics";
+import { rangeLabel, reportDate } from "./reportingPeriod";
+import type { ReportRanges } from "./reportingPeriod";
 
 interface WorkbookExportOptions {
   opportunities: Opportunity[];
@@ -16,6 +20,14 @@ interface WorkbookCell {
   style?: number;
 }
 
+interface PeriodWorkbookOptions {
+  opportunities: Opportunity[];
+  businessUnit: BusinessUnit;
+  generatedBy: string;
+  ranges: ReportRanges;
+  criterion: ReportCriterion;
+}
+
 interface WorksheetDefinition {
   name: string;
   rows: WorkbookCell[][];
@@ -24,6 +36,7 @@ interface WorksheetDefinition {
   freezeColumns?: number;
   autoFilter?: string;
   merges?: string[];
+  rowHeights?: Record<number, number>;
 }
 
 const STYLE = {
@@ -52,15 +65,24 @@ const STYLE = {
 export async function exportOpportunitiesWorkbook(options: WorkbookExportOptions) {
   const { businessUnit } = options;
   const bytes = await buildOpportunitiesWorkbook(options);
+  downloadWorkbook(bytes, `crm-relatorio-${businessUnit}-${localDateIso()}.xlsx`);
+}
+
+function downloadWorkbook(bytes: Uint8Array<ArrayBuffer>, filename: string) {
   const blob = new Blob([bytes], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `crm-relatorio-${businessUnit}-${localDateIso()}.xlsx`;
+  link.download = filename;
   link.click();
   URL.revokeObjectURL(url);
+}
+
+export async function exportPeriodWorkbook(options: PeriodWorkbookOptions) {
+  const bytes = await buildPeriodWorkbook(options);
+  downloadWorkbook(bytes, `crm-periodo-${options.businessUnit}-${options.ranges.current.start}-${options.ranges.current.end}.xlsx`);
 }
 
 export async function buildOpportunitiesWorkbook({ opportunities, businessUnit, selectedMonth, generatedBy, currency: selectedCurrency }: WorkbookExportOptions) {
@@ -70,7 +92,6 @@ export async function buildOpportunitiesWorkbook({ opportunities, businessUnit, 
   if (!currencies.length) currencies.push(selectedCurrency ?? "BRL");
   const currency = currencies[0];
   const mixedCurrencies = currencies.length > 1;
-  const { strToU8, zipSync } = await import("fflate");
   const sheets: WorksheetDefinition[] = mixedCurrencies ? [
     createOpportunitiesSheet(opportunities),
     ...currencies.flatMap((currency) => {
@@ -85,6 +106,11 @@ export async function buildOpportunitiesWorkbook({ opportunities, businessUnit, 
     createOpportunitiesSheet(opportunities),
     createSellersSheet(opportunities),
   ];
+  return buildWorkbook(sheets, mixedCurrencies ? null : currency);
+}
+
+async function buildWorkbook(sheets: WorksheetDefinition[], currency: Currency | null) {
+  const { strToU8, zipSync } = await import("fflate");
   const files: Record<string, Uint8Array> = {
     "[Content_Types].xml": strToU8(contentTypesXml(sheets.length)),
     "_rels/.rels": strToU8(rootRelationshipsXml()),
@@ -92,7 +118,7 @@ export async function buildOpportunitiesWorkbook({ opportunities, businessUnit, 
     "docProps/core.xml": strToU8(corePropertiesXml()),
     "xl/workbook.xml": strToU8(workbookXml(sheets)),
     "xl/_rels/workbook.xml.rels": strToU8(workbookRelationshipsXml(sheets.length)),
-    "xl/styles.xml": strToU8(stylesXml(mixedCurrencies ? null : currency)),
+    "xl/styles.xml": strToU8(stylesXml(currency)),
   };
 
   sheets.forEach((sheet, index) => {
@@ -100,6 +126,60 @@ export async function buildOpportunitiesWorkbook({ opportunities, businessUnit, 
   });
 
   return zipSync(files, { level: 6 });
+}
+
+export async function buildPeriodWorkbook({ opportunities, businessUnit, generatedBy, ranges, criterion }: PeriodWorkbookOptions) {
+  const report = calculatePeriodReport(opportunities, ranges);
+  const rows: WorkbookCell[][] = [
+    [cell("Relatório comercial por período", STYLE.title)],
+    [cell(businessUnitLabel(businessUnit), STYLE.subtitle)],
+    [cell("Período atual", STYLE.label), cell(rangeLabel(ranges.current))],
+    [cell("Comparação", STYLE.label), cell(rangeLabel(ranges.previous))],
+    [cell("Gerado por", STYLE.label), cell(generatedBy), cell("Gerado em", STYLE.label), cell(excelDateTimeSerial(new Date()), STYLE.dateTime)],
+    [cell("Critério das abas detalhadas", STYLE.label), cell(REPORT_CRITERIA[criterion])],
+    [cell("Indicador", STYLE.header), cell("Atual", STYLE.header), cell("Anterior", STYLE.header), cell("Variação", STYLE.header), cell("Variação percentual", STYLE.header)],
+  ];
+  for (const [key, label] of [["created", "Oportunidades criadas"], ["proposals", "Propostas enviadas"], ["won", "Ganhas"], ["lost", "Perdidas"]] as const) {
+    const now = report.current.counts[key]; const before = report.previous.counts[key]; const change = periodChange(now, before);
+    rows.push([cell(label), cell(now, STYLE.integer), cell(before, STYLE.integer), cell(change.difference, STYLE.integer), cell(change.percent, STYLE.percent)]);
+  }
+  rows.push([cell("Win rate dos fechamentos"), cell(report.current.winRate, STYLE.percent), cell(report.previous.winRate, STYLE.percent), cell(`${Math.round((report.current.winRate - report.previous.winRate) * 100)} p.p.`)]);
+  rows.push([cell("Valores por moeda, sem conversão cambial", STYLE.section)]);
+  rows.push(["Moeda", "Indicador", "Atual", "Anterior", "Variação", "Sem fee atual", "Sem fee anterior"].map((label) => cell(label, STYLE.header)));
+  for (const group of report.byCurrency) {
+    for (const [key, label, missing] of [["proposedGross", "Bruto das propostas", null], ["proposedFee", "Fee das propostas", "missingProposedFee"], ["wonFee", "Fee ganho", "missingWonFee"], ["lostFee", "Fee perdido", "missingLostFee"]] as const) {
+      rows.push([cell(group.currency), cell(label), cell(group.current[key], STYLE.currency), cell(group.previous[key], STYLE.currency), cell(group.current[key] - group.previous[key], STYLE.currency), cell(missing ? group.current[missing] : null, STYLE.integer), cell(missing ? group.previous[missing] : null, STYLE.integer)]);
+    }
+  }
+  rows.push([cell(`Datas não estimadas: ${report.missingCreatedDate} sem criação; ${report.missingProposalDate} em proposta, negociação ou ganho sem envio; ${report.missingClosedDate} fechadas sem data.`, STYLE.wrapped)]);
+  rows.push([cell("Propostas = primeira entrada registrada em Proposta Enviada, uma vez por oportunidade. Criação = data do cadastro, não entrada no funil. Fechamentos = situação e data atuais. Fuso: America/Sao_Paulo.", STYLE.wrapped)]);
+  rows.push([cell("Valores são os atuais das cotações, sem reconstrução de preços históricos. Fees em branco não são estimados; zero é fee zero confirmado. As abas de detalhe usam o critério indicado acima e os mesmos filtros da tela.", STYLE.wrapped)]);
+  const summary: WorksheetDefinition = {
+    name: "Relatório período", rows, widths: [30, 32, 23, 23, 23, 18, 18],
+    merges: ["A1:G1", "A2:G2", ...[rows.length - 2, rows.length - 1, rows.length].map((row) => `A${row}:G${row}`)],
+    rowHeights: Object.fromEntries([rows.length - 2, rows.length - 1, rows.length].map((row) => [row, 44])),
+  };
+  const weeks: WorksheetDefinition = {
+    name: "Semanas", widths: [20, 20, 18, 18, 18, 18], freezeRows: 1,
+    rows: [
+      ["Início", "Fim", "Criadas", "Propostas enviadas", "Ganhas", "Perdidas"].map((label) => cell(label, STYLE.header)),
+      ...report.weekly.map((week) => [cell(excelDateSerial(week.start), STYLE.date), cell(excelDateSerial(week.end), STYLE.date), ...[week.created, week.proposals, week.won, week.lost].map((value) => cell(value, STYLE.integer))]),
+    ],
+  };
+  const detail = (name: string, items: Opportunity[]) => {
+    const sheet = createOpportunitiesSheet(items);
+    sheet.name = name;
+    sheet.widths.push(20, 22);
+    sheet.rows[0].push(cell("Criação do cadastro", STYLE.header), cell("Primeiro envio da proposta", STYLE.header));
+    items.forEach((opportunity, index) => sheet.rows[index + 1].push(cell(excelDateSerial(reportDate(opportunity.createdAt)), STYLE.date), cell(excelDateSerial(reportDate(opportunity.stageHistory["Proposta Enviada"])), STYLE.date)));
+    sheet.autoFilter = `A1:AA${sheet.rows.length}`;
+    return sheet;
+  };
+  return buildWorkbook([
+    summary, weeks,
+    detail("Oportunidades atuais", reportOpportunities(opportunities, ranges.current, criterion)),
+    detail("Período anterior", reportOpportunities(opportunities, ranges.previous, criterion)),
+  ], report.byCurrency.length === 1 ? report.byCurrency[0].currency : null);
 }
 
 function createSummarySheet(
@@ -234,7 +314,8 @@ function worksheetXml(sheet: WorksheetDefinition) {
   const columns = sheet.widths.map((width, index) => `<col min="${index + 1}" max="${index + 1}" width="${width}" customWidth="1"/>`).join("");
   const rows = sheet.rows.map((row, rowIndex) => {
     const cells = row.map((item, columnIndex) => cellXml(item, rowIndex + 1, columnIndex + 1)).filter(Boolean).join("");
-    return `<row r="${rowIndex + 1}">${cells}</row>`;
+    const height = sheet.rowHeights?.[rowIndex + 1];
+    return `<row r="${rowIndex + 1}"${height ? ` ht="${height}" customHeight="1"` : ""}>${cells}</row>`;
   }).join("");
   const pane = frozenPaneXml(sheet.freezeRows ?? 0, sheet.freezeColumns ?? 0);
   const autoFilter = sheet.autoFilter ? `<autoFilter ref="${sheet.autoFilter}"/>` : "";

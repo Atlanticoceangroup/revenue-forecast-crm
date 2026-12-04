@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { DEFAULT_BUSINESS_UNIT, DEFAULT_SERVICES_BY_SEGMENT, LOSS_REASONS } from "./constants";
 import { DashboardMetrics } from "./components/DashboardMetrics";
 import { FiltersBar } from "./components/FiltersBar";
+import { PeriodReport } from "./components/PeriodReport";
 import { FunnelBoard } from "./components/FunnelBoard";
 import { Header } from "./components/Header";
 import { LoginScreen } from "./components/LoginScreen";
@@ -9,6 +10,7 @@ import { OpportunityModal } from "./components/OpportunityModal";
 import { exportOpportunitiesWorkbook } from "./utils/exportWorkbook";
 import {
   isSupabaseConfigured,
+  lastLoadUsedFallback,
   addOption,
   addClient,
   deleteOption,
@@ -25,6 +27,7 @@ import {
 import type { BusinessUnit, ClientDraft, ClientOption, CurrentUser, Filters, FunnelStage, OfficialSalesSegment, Opportunity, OptionLists } from "./types";
 import { todayIso } from "./utils/metrics";
 import { visibleOpportunitiesForUser } from "./utils/opportunityVisibility";
+import { opportunityLifecycle } from "./utils/opportunityLifecycle";
 
 function App() {
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
@@ -43,6 +46,7 @@ function App() {
   const [filters, setFilters] = useState<Filters>({ seller: "", stage: "", segment: "", service: "", search: "" });
   const [selected, setSelected] = useState<Opportunity | null>(null);
   const [modalMode, setModalMode] = useState<"view" | "edit" | "create">("view");
+  const [showOfflineFallbackWarning, setShowOfflineFallbackWarning] = useState(false);
 
   useEffect(() => {
     loadCurrentUser()
@@ -53,6 +57,7 @@ function App() {
         const [loadedOpportunities, loadedOptions] = await Promise.all([loadOpportunities(), loadOptionLists()]);
         setOpportunities(loadedOpportunities);
         setOptionLists(loadedOptions);
+        setShowOfflineFallbackWarning(lastLoadUsedFallback);
       })
       .finally(() => setIsLoading(false));
   }, []);
@@ -122,6 +127,7 @@ function App() {
     const [loadedOpportunities, loadedOptions] = await Promise.all([loadOpportunities(), loadOptionLists()]);
     setOpportunities(loadedOpportunities);
     setOptionLists(loadedOptions);
+    setShowOfflineFallbackWarning(lastLoadUsedFallback);
   }
 
   function handleSignOut() {
@@ -158,27 +164,31 @@ function App() {
       ...sourceOpportunity,
       stage,
       probability: stage === "Fechado - Ganhou" ? 100 : stage === "Fechado - Perdido" ? 0 : sourceOpportunity.probability,
-      closedAt: stage.startsWith("Fechado") ? todayIso() : undefined,
       lossReason: stage === "Fechado - Perdido" ? lossReason : undefined,
       lastInteractionAt: todayIso(),
-      stageHistory: {
-        ...sourceOpportunity.stageHistory,
-        [stage]: sourceOpportunity.stageHistory[stage] ?? todayIso(),
-      },
+      ...opportunityLifecycle(sourceOpportunity, stage, sourceOpportunity.enteredAt),
     };
 
+    await upsertOpportunity(movedOpportunity);
     setOpportunities((current) =>
       current.map((opportunity) => (opportunity.id === id ? movedOpportunity : opportunity)),
     );
-    await upsertOpportunity(movedOpportunity);
-    await recordStageMove(id, sourceOpportunity.stage, stage, currentUser);
+    // A etapa já foi salva acima; uma falha só no registro de histórico não deve
+    // fazer a UI dizer que a mudança de etapa não foi confirmada.
+    try {
+      await recordStageMove(id, sourceOpportunity.stage, stage, currentUser);
+    } catch (error) {
+      console.warn("Não foi possível registrar o histórico da movimentação.", error);
+    }
   }
 
   async function handleSave(opportunity: Opportunity) {
     if (!currentUser) return;
     const isCreating = modalMode === "create";
+    const existing = opportunities.find((item) => item.id === opportunity.id);
     const savedOpportunity: Opportunity = {
       ...opportunity,
+      createdAt: existing?.createdAt ?? opportunity.createdAt ?? (!existing ? new Date().toISOString() : undefined),
       businessUnit: selectedBusinessUnit,
       seller:
         currentUser.role === "manager" || currentUser.role === "admin"
@@ -256,6 +266,13 @@ function App() {
         onBusinessUnitChange={handleBusinessUnitChange}
         onSignOut={handleSignOut}
       />
+      {showOfflineFallbackWarning && (
+        <div className="mx-auto max-w-[1800px] px-4 pt-4 sm:px-6">
+          <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
+            Não foi possível conectar ao Supabase agora. Exibindo dados locais, que podem estar desatualizados — evite exportar relatórios até a conexão voltar.
+          </div>
+        </div>
+      )}
       <DashboardMetrics
         opportunities={visibleOpportunities}
         selectedMonth={selectedMonth}
@@ -267,6 +284,12 @@ function App() {
         optionLists={optionLists}
         currentUser={currentUser!}
         selectedBusinessUnit={selectedBusinessUnit}
+      />
+      <PeriodReport
+        opportunities={filteredOpportunities}
+        businessUnit={selectedBusinessUnit}
+        generatedBy={currentUser!.name}
+        canExport={currentUser!.role === "admin" || currentUser!.role === "manager"}
       />
       <FunnelBoard
         key={JSON.stringify([selectedBusinessUnit, selectedMonth, filters])}
