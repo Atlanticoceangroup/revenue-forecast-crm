@@ -25,9 +25,9 @@ Use **Vercel + Supabase**.
    6. `supabase.alerts-view.sql`
    7. Todo o conteúdo de `supabase/migrations/`, em ordem de data (ou rode
       `supabase db push` se tiver o Supabase CLI configurado).
-5. Nunca execute `supabase.public-pilot.sql` — era um atalho temporário para
-   piloto sem login (liberava leitura/escrita anônima) e já está removido do
-   fluxo normal de instalação.
+5. `supabase.public-pilot.sql` foi removido do repositório: era um atalho
+   temporário para piloto sem login (liberava leitura/escrita anônima) e não
+   deve ser recriado nem executado.
 6. Copie:
    - `Project URL`
    - `anon public key`
