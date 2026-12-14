@@ -58,7 +58,7 @@ function App() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-tide-100 px-4 py-10 text-sm font-semibold text-ocean-500">Carregando CRM...</div>
+      <div className="min-h-screen bg-[#eef3f8] px-4 py-10 text-sm font-semibold text-slate-500">Carregando CRM...</div>
     );
   }
 
@@ -246,7 +246,7 @@ function AuthenticatedApp({
   }
 
   return (
-    <div className="min-h-screen bg-tide-100">
+    <div className="min-h-screen bg-[#eef3f8]">
       <Header
         onAdd={openCreate}
         onExport={() => {
@@ -272,7 +272,7 @@ function AuthenticatedApp({
           {showOfflineFallbackWarning && (
             <div
               role="alert"
-              className="rounded-lg border border-brass-100 bg-brass-50 px-4 py-3 text-sm font-semibold text-brass-700"
+              className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900"
             >
               Não foi possível conectar ao Supabase agora. Exibindo dados locais, que podem estar desatualizados — evite
               exportar relatórios até a conexão voltar.
@@ -281,10 +281,10 @@ function AuthenticatedApp({
           {exportError && (
             <div
               role="alert"
-              className="flex items-start justify-between gap-3 rounded-lg border border-rust-500/30 bg-rust-50 px-4 py-3 text-sm font-semibold text-rust-500"
+              className="flex items-start justify-between gap-3 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-900"
             >
               {exportError}
-              <button onClick={() => setExportError("")} className="shrink-0 underline">
+              <button onClick={() => setExportError("")} className="shrink-0 text-red-700 underline">
                 Fechar
               </button>
             </div>
@@ -323,10 +323,10 @@ function AuthenticatedApp({
         }}
         onMove={handleMove}
       />
-      <footer className="mx-auto max-w-[1800px] px-4 pb-8 text-xs text-ocean-400 sm:px-6">
+      <footer className="mx-auto max-w-[1800px] px-4 pb-8 text-xs text-slate-500 sm:px-6">
         Integração pronta: configure as variáveis do Supabase em <code>.env</code> para colaboração na nuvem. A
         exportação de planilha fica restrito a administradores e gestores.
-        <span className="mt-2 block font-semibold text-ocean-300">
+        <span className="mt-2 block font-semibold text-slate-400">
           Desenvolvido por Paulo Penna - Atlantic Ocean Services 2026
         </span>
       </footer>
