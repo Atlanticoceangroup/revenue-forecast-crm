@@ -129,7 +129,7 @@ test("formulário permite edição dos valores existentes e cards distinguem bru
   assert.ok(legacy.includes("Não informado"));
 });
 
-test("card e indicadores exibem ex-vendedor sem alterar a atribuição histórica", () => {
+test("ex-vendedor fica fora dos rankings, mantendo o histórico e os totais", () => {
   const formerSellerQuote = {
     ...quotation,
     seller: "Paulo Penna",
@@ -137,15 +137,27 @@ test("card e indicadores exibem ex-vendedor sem alterar a atribuição históric
     closedAt: "2026-11-04",
   };
   const card = api.renderCard({ opportunity: formerSellerQuote, onOpen: () => {}, onMove: async () => {} });
+  const activeSellerQuote = { ...formerSellerQuote, seller: "Erik", fee: 80 };
+  const opportunities = [
+    formerSellerQuote,
+    activeSellerQuote,
+    { ...formerSellerQuote, stage: "Negociação" },
+    { ...activeSellerQuote, stage: "Negociação" },
+  ];
   const dashboard = api.renderDashboard({
-    opportunities: [formerSellerQuote],
+    opportunities,
     selectedMonth: "2026-11",
     onMonthChange: () => {},
   });
-  for (const html of [card, dashboard]) {
-    assert.match(html, /Ex-vendedor/);
-    assert.doesNotMatch(html, /Paulo Penna/);
-  }
+  assert.match(card, /Ex-vendedor/);
+  assert.doesNotMatch(card, /Paulo Penna/);
+  assert.doesNotMatch(dashboard, /Ex-vendedor|Paulo Penna/);
+  const metrics = api.calculateDashboardMetrics(opportunities, "2026-11");
+  assert.deepEqual(metrics.wonRanking, [{ seller: "Erik", count: 1 }]);
+  assert.deepEqual(metrics.monthly.sellerRanking, [{ seller: "Erik", count: 1 }]);
+  assert.deepEqual(metrics.byCurrency[0].metrics.negotiationRanking, [{ seller: "Erik", value: 80 }]);
+  assert.equal(metrics.monthly.wonCount, 2);
+  assert.equal(metrics.byCurrency[0].monthly.wonRevenue, 270);
   assert.equal(formerSellerQuote.seller, "Paulo Penna");
 });
 

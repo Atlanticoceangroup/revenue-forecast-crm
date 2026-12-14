@@ -572,7 +572,9 @@ function mergeOptionLists(optionLists: OptionLists): OptionLists {
   return {
     clients: uniqueSorted(clientOptions.map((client) => client.displayName)),
     clientOptions,
-    sellers: uniqueSorted((optionLists.sellers?.length ? optionLists.sellers : DEFAULT_SELLERS).filter((name) => !isFormerSeller(name))),
+    sellers: uniqueSorted(
+      (optionLists.sellers?.length ? optionLists.sellers : DEFAULT_SELLERS).filter((name) => !isFormerSeller(name)),
+    ),
     segments: DEFAULT_SEGMENTS,
     services: uniqueSorted(Object.values(servicesBySegment).flat()),
     servicesBySegment,
