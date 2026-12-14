@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { DEFAULT_BUSINESS_UNIT, DEFAULT_SERVICES_BY_SEGMENT, LOSS_REASONS } from "./constants";
+import { DEFAULT_BUSINESS_UNIT, DEFAULT_SERVICES_BY_SEGMENT } from "./constants";
 import { DashboardMetrics } from "./components/DashboardMetrics";
 import { FiltersBar } from "./components/FiltersBar";
+import { PeriodReport } from "./components/PeriodReport";
 import { FunnelBoard } from "./components/FunnelBoard";
 import { Header } from "./components/Header";
 import { LoginScreen } from "./components/LoginScreen";
@@ -9,6 +10,7 @@ import { OpportunityModal } from "./components/OpportunityModal";
 import { exportOpportunitiesWorkbook } from "./utils/exportWorkbook";
 import {
   isSupabaseConfigured,
+  lastLoadUsedFallback,
   addOption,
   addClient,
   deleteOption,
@@ -25,6 +27,8 @@ import {
 import type { BusinessUnit, ClientDraft, ClientOption, CurrentUser, Filters, FunnelStage, OfficialSalesSegment, Opportunity, OptionLists } from "./types";
 import { todayIso } from "./utils/metrics";
 import { visibleOpportunitiesForUser } from "./utils/opportunityVisibility";
+import { opportunityLifecycle } from "./utils/opportunityLifecycle";
+import { reportToday } from "./utils/reportingPeriod";
 
 function App() {
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
@@ -38,11 +42,13 @@ function App() {
   });
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [selectedBusinessUnit, setSelectedBusinessUnit] = useState<BusinessUnit>(DEFAULT_BUSINESS_UNIT);
-  const [selectedMonth, setSelectedMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [selectedMonth, setSelectedMonth] = useState(() => reportToday().slice(0, 7));
   const [isLoading, setIsLoading] = useState(true);
   const [filters, setFilters] = useState<Filters>({ seller: "", stage: "", segment: "", service: "", search: "" });
   const [selected, setSelected] = useState<Opportunity | null>(null);
   const [modalMode, setModalMode] = useState<"view" | "edit" | "create">("view");
+  const [initialEditStage, setInitialEditStage] = useState<FunnelStage>();
+  const [showOfflineFallbackWarning, setShowOfflineFallbackWarning] = useState(false);
 
   useEffect(() => {
     loadCurrentUser()
@@ -53,6 +59,7 @@ function App() {
         const [loadedOpportunities, loadedOptions] = await Promise.all([loadOpportunities(), loadOptionLists()]);
         setOpportunities(loadedOpportunities);
         setOptionLists(loadedOptions);
+        setShowOfflineFallbackWarning(lastLoadUsedFallback);
       })
       .finally(() => setIsLoading(false));
   }, []);
@@ -122,6 +129,7 @@ function App() {
     const [loadedOpportunities, loadedOptions] = await Promise.all([loadOpportunities(), loadOptionLists()]);
     setOpportunities(loadedOpportunities);
     setOptionLists(loadedOptions);
+    setShowOfflineFallbackWarning(lastLoadUsedFallback);
   }
 
   function handleSignOut() {
@@ -135,6 +143,10 @@ function App() {
   function handleBusinessUnitChange(businessUnit: BusinessUnit) {
     setSelectedBusinessUnit(businessUnit);
     setFilters((current) => ({ ...current, segment: "", service: "" }));
+  }
+
+  function handleMonthChange(month: string) {
+    if (month) setSelectedMonth(month);
   }
 
   function canEditOpportunity(opportunity: Opportunity) {
@@ -151,35 +163,38 @@ function App() {
       return;
     }
 
-    const lossReason = stage === "Fechado - Perdido" ? requestLossReason(sourceOpportunity.lossReason) : undefined;
-    if (stage === "Fechado - Perdido" && !lossReason) return;
+    if (stage === "Fechado - Perdido") {
+      setSelected(sourceOpportunity);
+      setInitialEditStage(stage);
+      setModalMode("edit");
+      return;
+    }
 
     const movedOpportunity: Opportunity = {
       ...sourceOpportunity,
       stage,
-      probability: stage === "Fechado - Ganhou" ? 100 : stage === "Fechado - Perdido" ? 0 : sourceOpportunity.probability,
-      closedAt: stage.startsWith("Fechado") ? todayIso() : undefined,
-      lossReason: stage === "Fechado - Perdido" ? lossReason : undefined,
+      probability: stage === "Fechado - Ganhou" ? 100 : sourceOpportunity.probability,
+      lossReason: undefined,
       lastInteractionAt: todayIso(),
-      stageHistory: {
-        ...sourceOpportunity.stageHistory,
-        [stage]: sourceOpportunity.stageHistory[stage] ?? todayIso(),
-      },
+      ...opportunityLifecycle(sourceOpportunity, stage, sourceOpportunity.enteredAt),
     };
 
+    await upsertOpportunity(movedOpportunity);
     setOpportunities((current) =>
       current.map((opportunity) => (opportunity.id === id ? movedOpportunity : opportunity)),
     );
-    await upsertOpportunity(movedOpportunity);
-    await recordStageMove(id, sourceOpportunity.stage, stage, currentUser);
+    await recordStageMove(id, sourceOpportunity.stage, stage, currentUser).catch(logHistoryError);
   }
 
   async function handleSave(opportunity: Opportunity) {
     if (!currentUser) return;
     const isCreating = modalMode === "create";
+    const existing = opportunities.find((item) => item.id === opportunity.id);
     const savedOpportunity: Opportunity = {
       ...opportunity,
-      businessUnit: selectedBusinessUnit,
+      createdAt: existing?.createdAt ?? opportunity.createdAt ?? (!existing ? new Date().toISOString() : undefined),
+      businessUnit: existing?.businessUnit ?? selectedBusinessUnit,
+      lastInteractionAt: initialEditStage && existing?.stage !== opportunity.stage ? todayIso() : opportunity.lastInteractionAt,
       seller:
         currentUser.role === "manager" || currentUser.role === "admin"
           ? opportunity.seller
@@ -192,7 +207,11 @@ function App() {
         ? current.map((item) => (item.id === savedOpportunity.id ? savedOpportunity : item))
         : [savedOpportunity, ...current];
     });
+    if (existing && existing.stage !== savedOpportunity.stage) {
+      await recordStageMove(savedOpportunity.id, existing.stage, savedOpportunity.stage, currentUser).catch(logHistoryError);
+    }
     setSelected(isCreating ? null : savedOpportunity);
+    setInitialEditStage(undefined);
     setModalMode("view");
   }
 
@@ -208,18 +227,8 @@ function App() {
 
   function openCreate() {
     setSelected(null);
+    setInitialEditStage(undefined);
     setModalMode("create");
-  }
-
-  function requestLossReason(currentReason?: Opportunity["lossReason"]) {
-    if (currentReason) return currentReason;
-    const options = LOSS_REASONS.map((reason, index) => `${index + 1}. ${reason}`).join("\n");
-    const answer = window.prompt(`Informe o motivo da perda:\n${options}`);
-    if (!answer) return undefined;
-    const selectedByNumber = LOSS_REASONS[Number(answer.trim()) - 1];
-    if (selectedByNumber) return selectedByNumber;
-    const selectedByText = LOSS_REASONS.find((reason) => reason.toLowerCase() === answer.trim().toLowerCase());
-    return selectedByText ?? "outro";
   }
 
   if (isLoading) {
@@ -256,10 +265,17 @@ function App() {
         onBusinessUnitChange={handleBusinessUnitChange}
         onSignOut={handleSignOut}
       />
+      {showOfflineFallbackWarning && (
+        <div className="mx-auto max-w-[1800px] px-4 pt-4 sm:px-6">
+          <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
+            Não foi possível conectar ao Supabase agora. Exibindo dados locais, que podem estar desatualizados — evite exportar relatórios até a conexão voltar.
+          </div>
+        </div>
+      )}
       <DashboardMetrics
         opportunities={visibleOpportunities}
         selectedMonth={selectedMonth}
-        onMonthChange={setSelectedMonth}
+        onMonthChange={handleMonthChange}
       />
       <FiltersBar
         filters={filters}
@@ -268,14 +284,24 @@ function App() {
         currentUser={currentUser!}
         selectedBusinessUnit={selectedBusinessUnit}
       />
+      <PeriodReport
+        opportunities={filteredOpportunities}
+        businessUnit={selectedBusinessUnit}
+        generatedBy={currentUser!.name}
+        canExport={currentUser!.role === "admin" || currentUser!.role === "manager"}
+      />
       <FunnelBoard
         key={JSON.stringify([selectedBusinessUnit, selectedMonth, filters])}
         opportunities={boardOpportunities}
         selectedStage={filters.stage}
-          onOpen={(opportunity) => {
-            setSelected(opportunity);
-            setModalMode("view");
-          }}
+        selectedMonth={selectedMonth}
+        onMonthChange={handleMonthChange}
+        hiddenClosedCount={filteredOpportunities.length - boardOpportunities.length}
+        onOpen={(opportunity) => {
+          setSelected(opportunity);
+          setInitialEditStage(undefined);
+          setModalMode("view");
+        }}
         onMove={handleMove}
       />
       <footer className="mx-auto max-w-[1800px] px-4 pb-8 text-xs text-slate-500 sm:px-6">
@@ -289,8 +315,10 @@ function App() {
         <OpportunityModal
           opportunity={selected}
           mode={modalMode}
+          initialStage={initialEditStage}
           onClose={() => {
             setSelected(null);
+            setInitialEditStage(undefined);
             setModalMode("view");
           }}
           onEdit={() => setModalMode("edit")}
@@ -307,6 +335,10 @@ function App() {
       )}
     </div>
   );
+}
+
+function logHistoryError(error: unknown) {
+  console.warn("Não foi possível registrar o histórico da movimentação.", error);
 }
 
 export default App;

@@ -40,6 +40,7 @@ export interface Opportunity {
   currency?: Currency;
   fee?: number | null;
   enteredAt: string;
+  createdAt?: string;
   lastInteractionAt: string;
   nextStep: string;
   nextActionDate?: string;

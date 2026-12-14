@@ -8,11 +8,22 @@ import { OpportunityCard } from "./OpportunityCard";
 interface FunnelBoardProps {
   opportunities: Opportunity[];
   selectedStage: string;
+  selectedMonth: string;
+  onMonthChange: (month: string) => void;
+  hiddenClosedCount: number;
   onOpen: (opportunity: Opportunity) => void;
   onMove: (id: string, stage: FunnelStage) => Promise<void>;
 }
 
-export function FunnelBoard({ opportunities, selectedStage, onOpen, onMove }: FunnelBoardProps) {
+export function FunnelBoard({
+  opportunities,
+  selectedStage,
+  selectedMonth,
+  onMonthChange,
+  hiddenClosedCount,
+  onOpen,
+  onMove,
+}: FunnelBoardProps) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const pageCount = Math.max(1, Math.ceil(opportunities.length / pageSize));
@@ -34,20 +45,37 @@ export function FunnelBoard({ opportunities, selectedStage, onOpen, onMove }: Fu
             {missingFeeCount > 0 ? ` · ${missingFeeCount} sem fee informado` : ""}
           </p>
         </div>
-        <label className="flex items-center gap-2 text-sm text-slate-600">
-          Por página
-          <select
-            value={pageSize}
-            onChange={(event) => {
-              setPageSize(Number(event.target.value));
-              setPage(1);
-            }}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 focus-visible:outline-cyan-600"
-          >
-            {[10, 20, 50].map((size) => <option key={size} value={size}>{size}</option>)}
-          </select>
-        </label>
+        <div className="flex flex-wrap items-start gap-3">
+          <label className="flex flex-col gap-1 text-sm text-slate-600">
+            Mês de fechamento
+            <input
+              type="month"
+              value={selectedMonth}
+              onChange={(event) => onMonthChange(event.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 focus-visible:outline-cyan-600"
+            />
+            <span className="text-xs text-slate-500">Aplica-se às oportunidades ganhas e perdidas.</span>
+          </label>
+          <label className="flex flex-col gap-1 text-sm text-slate-600">
+            Por página
+            <select
+              value={pageSize}
+              onChange={(event) => {
+                setPageSize(Number(event.target.value));
+                setPage(1);
+              }}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 focus-visible:outline-cyan-600"
+            >
+              {[10, 20, 50].map((size) => <option key={size} value={size}>{size}</option>)}
+            </select>
+          </label>
+        </div>
       </div>
+      {hiddenClosedCount > 0 && (
+        <p className="mb-3 rounded-lg bg-cyan-50 px-3 py-2 text-sm text-cyan-900" role="status">
+          {hiddenClosedCount} {hiddenClosedCount === 1 ? "oportunidade encerrada ficou" : "oportunidades encerradas ficaram"} fora do mês selecionado ou sem data de fechamento.
+        </p>
+      )}
       {pageOpportunities.length ? (
         <div className="space-y-3">
           {pageOpportunities.map((opportunity) => (

@@ -1,3 +1,10 @@
+-- HISTÓRICO: este arquivo é o schema inicial e, sozinho, não reflete mais as
+-- permissões em uso. As policies "to authenticated ... using (true)" abaixo
+-- foram substituídas por regras por papel/base em supabase.auth-history-permissions.sql
+-- e supabase.business-units-clients.sql, e por travas adicionais em
+-- supabase/migrations/. Para um projeto novo, aplique supabase/migrations/ (ou
+-- este arquivo seguido, nesta ordem, por auth-history-permissions.sql,
+-- business-units-clients.sql e o conteúdo de supabase/migrations/) — nunca só este.
 create table if not exists public.opportunities (
   id text primary key,
   client_name text not null,

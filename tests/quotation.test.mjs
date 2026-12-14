@@ -86,12 +86,30 @@ test("formulário permite edição dos valores existentes e cards distinguem bru
   assert.ok(html.includes('value="190,00"'));
   assert.ok(html.includes('value="USD"'));
   assert.ok(html.includes('value="EUR"'));
+  assert.doesNotMatch(html, /name="lossReason"/);
   const card = api.renderCard({ opportunity: quotation, onOpen: () => {}, onMove: async () => {} });
   assert.ok(card.includes("Fee Atlantic"));
   assert.ok(card.includes("190,00"));
   assert.ok(card.includes("2.349,00"));
   const legacy = api.renderCard({ opportunity: { ...quotation, fee: null }, onOpen: () => {}, onMove: async () => {} });
   assert.ok(legacy.includes("Não informado"));
+});
+
+test("atalho para perda abre o formulário com etapa, motivo e valores da cotação", () => {
+  const html = api.renderForm({
+    initial: quotation,
+    initialStage: "Fechado - Perdido",
+    onSubmit: async () => {},
+    onCancel: () => {},
+    selectedBusinessUnit: "freight_projects",
+    currentUser: { role: "manager" },
+    optionLists: { clientOptions: [], sellers: [], servicesBySegment: { Projetos: [] } },
+  });
+  assert.match(html, /<option value="Fechado - Perdido" selected="">/);
+  assert.match(html, /name="lossReason"/);
+  assert.match(html, /name="probability" value="0"/);
+  assert.match(html, /value="190,00"/);
+  assert.equal(quotation.stage, "Proposta Enviada");
 });
 
 test("API grava bruto, fee e moeda, aceitando sucesso sem corpo", async () => {
@@ -106,12 +124,16 @@ test("API grava bruto, fee e moeda, aceitando sucesso sem corpo", async () => {
     await api.upsertOpportunity({ ...quotation, fee: null });
     assert.equal(body.fee, null);
     globalThis.fetch = async () => new Response(JSON.stringify([{
-      ...body, currency: "USD", fee: "190.00", value: "2349.00",
+      ...body, currency: "USD", fee: "190.00", value: "2349.00", created_at: "2026-11-06T02:00:00Z",
     }]), { status: 200 });
     const loaded = await api.loadOpportunities();
     assert.equal(loaded[0].fee, 190);
     assert.equal(loaded[0].value, 2349);
     assert.equal(loaded[0].currency, "USD");
+    assert.equal(loaded[0].createdAt, "2026-11-06T02:00:00Z");
+    globalThis.fetch = async (_url, init) => { body = JSON.parse(init.body); return new Response(null, { status: 201 }); };
+    await api.upsertOpportunity({ ...quotation, createdAt: "2026-11-06T02:00:00Z" });
+    assert.equal(body.created_at, undefined, "A criação do banco não pode ser sobrescrita ao editar a oportunidade");
     globalThis.fetch = async () => new Response("Falha de gravação", { status: 500 });
     await assert.rejects(api.upsertOpportunity(quotation), /500/);
   } finally { globalThis.fetch = originalFetch; }
@@ -155,7 +177,18 @@ test("lista reúne BRL, USD e EUR preservando restrições de vendedor e base", 
   ];
   const visible = api.visibleOpportunitiesForUser(records, user, "freight_projects");
   assert.deepEqual(visible.map((item) => item.id), ["quote-1", "usd", "eur", "legacy"]);
-  const board = api.renderBoard({ opportunities: visible, selectedStage: "", onOpen: () => {}, onMove: async () => {} });
+  const board = api.renderBoard({
+    opportunities: visible,
+    selectedStage: "",
+    selectedMonth: "2026-12",
+    onMonthChange: () => {},
+    hiddenClosedCount: 2,
+    onOpen: () => {},
+    onMove: async () => {},
+  });
+  assert.match(board, /Mês de fechamento/);
+  assert.match(board, /value="2026-12"/);
+  assert.match(board, /2 oportunidades encerradas ficaram fora do mês selecionado/);
   for (const label of ["Cliente USD", "Cliente EUR", "Cliente legado", "BRL", "USD", "EUR", "4 oportunidades"]) assert.ok(board.includes(label), label);
   assert.deepEqual(api.visibleOpportunitiesForUser(records, { ...user, role: "seller" }, "freight_projects").map((item) => item.id), ["quote-1", "eur", "legacy"]);
   assert.deepEqual(api.visibleOpportunitiesForUser(records, user, "maritime_port"), []);

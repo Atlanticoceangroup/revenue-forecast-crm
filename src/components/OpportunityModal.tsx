@@ -2,15 +2,15 @@ import { CalendarDays, Edit3, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BUSINESS_UNITS } from "../constants";
 import { loadOpportunityHistory } from "../services/opportunityRepository";
-import type { BusinessUnit, ClientDraft, ClientOption, CurrentUser, OfficialSalesSegment, Opportunity, OpportunityHistory, OptionLists } from "../types";
+import type { BusinessUnit, ClientDraft, ClientOption, CurrentUser, Currency, FunnelStage, OfficialSalesSegment, Opportunity, OpportunityHistory, OptionLists } from "../types";
 import { stalledDays } from "../utils/metrics";
 import { formatMoney, opportunityCurrency, opportunityFee } from "../utils/money";
-import type { Currency } from "../types";
 import { AddOpportunityForm } from "./AddOpportunityForm";
 
 interface OpportunityModalProps {
   opportunity: Opportunity | null;
   mode: "view" | "edit" | "create";
+  initialStage?: FunnelStage;
   onClose: () => void;
   onEdit: () => void;
   onSave: (opportunity: Opportunity) => Promise<void>;
@@ -28,6 +28,7 @@ interface OpportunityModalProps {
 export function OpportunityModal({
   opportunity,
   mode,
+  initialStage,
   onClose,
   onEdit,
   onSave,
@@ -158,6 +159,7 @@ export function OpportunityModal({
         ) : (
           <AddOpportunityForm
             initial={mode === "edit" ? opportunity : null}
+            initialStage={initialStage}
             onSubmit={onSave}
             onCancel={onClose}
             optionLists={optionLists}
