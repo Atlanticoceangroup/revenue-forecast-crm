@@ -7,7 +7,6 @@ alter table public.crm_options
 
 insert into public.crm_options (option_type, name)
 values
-  ('seller', 'Paulo Penna'),
   ('seller', 'Luiz Garcia'),
   ('seller', 'Leonardo Sgrancio'),
   ('seller', 'Erik de Oliveira'),

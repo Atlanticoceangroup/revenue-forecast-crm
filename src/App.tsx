@@ -326,9 +326,7 @@ function AuthenticatedApp({
       <footer className="mx-auto max-w-[1800px] px-4 pb-8 text-xs text-slate-500 sm:px-6">
         Integração pronta: configure as variáveis do Supabase em <code>.env</code> para colaboração na nuvem. A
         exportação de planilha fica restrito a administradores e gestores.
-        <span className="mt-2 block font-semibold text-slate-400">
-          Desenvolvido por Paulo Penna - Atlantic Ocean Services 2026
-        </span>
+        <span className="mt-2 block font-semibold text-slate-400">Atlantic Ocean Services 2026</span>
       </footer>
       {(selected || modalMode === "create") && (
         <OpportunityModal
