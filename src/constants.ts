@@ -52,7 +52,7 @@ export const DEFAULT_SERVICES_BY_SEGMENT: Record<OfficialSalesSegment, string[]>
   "Serviços Portuários": ["Apoio Portuário", "Operação Portuária", "Armazenagem", "Inspeção em Terminal"],
   "Serviços Marítimos": ["Agenciamento Marítimo", "Consultoria Operacional", "Inspeção Técnica", "Apoio Marítimo"],
   "Freight Forwarder": ["Frete Internacional", "Desembaraço Aduaneiro", "Logística Integrada", "Carga Projeto"],
-  "Projetos": ["Gestão de Projetos", "Treinamento", "Implantação Operacional", "Consultoria Especializada"],
+  Projetos: ["Gestão de Projetos", "Treinamento", "Implantação Operacional", "Consultoria Especializada"],
 };
 
 export const DEFAULT_SERVICES = Object.values(DEFAULT_SERVICES_BY_SEGMENT).flat();
@@ -83,13 +83,13 @@ export const LOSS_REASONS: LossReason[] = [
 ];
 
 export const STAGE_COLORS: Record<FunnelStage, string> = {
-  "Prospecção": "bg-sky-500",
+  Prospecção: "bg-sky-500",
   "Lead Identificado": "bg-cyan-500",
   "Contato Realizado": "bg-teal-500",
   "Reunião Agendada": "bg-emerald-500",
   "Diagnóstico / Qualificação": "bg-lime-600",
   "Proposta Enviada": "bg-amber-500",
-  "Negociação": "bg-orange-500",
+  Negociação: "bg-orange-500",
   "Fechado - Ganhou": "bg-green-600",
   "Fechado - Perdido": "bg-rose-600",
 };

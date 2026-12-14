@@ -33,7 +33,8 @@ export function stageConversion(opportunities: Opportunity[], stage: FunnelStage
   const nextStage = FUNNEL_STAGES[stageIndex + 1];
   const entered = opportunities.filter((opportunity) => opportunity.stageHistory[stage]).length;
   const advanced = nextStage
-    ? opportunities.filter((opportunity) => opportunity.stageHistory[stage] && opportunity.stageHistory[nextStage]).length
+    ? opportunities.filter((opportunity) => opportunity.stageHistory[stage] && opportunity.stageHistory[nextStage])
+        .length
     : entered;
   return entered ? advanced / entered : 0;
 }
@@ -54,8 +55,10 @@ export function calculateMetrics(allOpportunities: Opportunity[], currency: Curr
   const wonWithFee = won.filter((opportunity) => opportunityFee(opportunity) !== null);
   const avgTicket = wonWithFee.length ? wonRevenue / wonWithFee.length : 0;
   const avgConversionDays = closed.length
-    ? closed.reduce((sum, opportunity) => sum + daysBetween(opportunity.enteredAt, opportunity.closedAt ?? todayIso()), 0) /
-      closed.length
+    ? closed.reduce(
+        (sum, opportunity) => sum + daysBetween(opportunity.enteredAt, opportunity.closedAt ?? todayIso()),
+        0,
+      ) / closed.length
     : 0;
   const winRate = closed.length ? won.length / closed.length : 0;
   const lossRate = closed.length ? lost.length / closed.length : 0;
@@ -88,9 +91,7 @@ export function calculateMetrics(allOpportunities: Opportunity[], currency: Curr
     (opportunity) => !opportunity.nextActionDate || opportunity.nextStep.toLowerCase().includes("sem próxima ação"),
   ).length;
   const stalledOverSeven = open.filter((opportunity) => stalledDays(opportunity) > 7).length;
-  const negotiationRanking = rankBySeller(
-    opportunities.filter((opportunity) => opportunity.stage === "Negociação"),
-  );
+  const negotiationRanking = rankBySeller(opportunities.filter((opportunity) => opportunity.stage === "Negociação"));
   const wonRanking = rankWonBySeller(won);
 
   return {
@@ -181,5 +182,7 @@ function rankWonBySeller(opportunities: Opportunity[]) {
 }
 
 export function sumFees(opportunities: Opportunity[]) {
-  return Math.round(opportunities.reduce((total, opportunity) => total + (opportunityFee(opportunity) ?? 0), 0) * 100) / 100;
+  return (
+    Math.round(opportunities.reduce((total, opportunity) => total + (opportunityFee(opportunity) ?? 0), 0) * 100) / 100
+  );
 }

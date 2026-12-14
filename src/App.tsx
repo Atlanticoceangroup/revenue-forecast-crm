@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { DEFAULT_BUSINESS_UNIT, DEFAULT_SERVICES_BY_SEGMENT } from "./constants";
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { DEFAULT_BUSINESS_UNIT } from "./constants";
 import { DashboardMetrics } from "./components/DashboardMetrics";
 import { FiltersBar } from "./components/FiltersBar";
 import { PeriodReport } from "./components/PeriodReport";
@@ -7,24 +7,22 @@ import { FunnelBoard } from "./components/FunnelBoard";
 import { Header } from "./components/Header";
 import { LoginScreen } from "./components/LoginScreen";
 import { OpportunityModal } from "./components/OpportunityModal";
+import { ConfirmDialog } from "./components/ConfirmDialog";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { exportOpportunitiesWorkbook } from "./utils/exportWorkbook";
 import {
   isSupabaseConfigured,
   lastLoadUsedFallback,
-  addOption,
-  addClient,
-  deleteOption,
   deleteOpportunity,
-  loadCurrentUser,
   loadOptionLists,
   loadOpportunities,
   persistOpportunities,
   recordStageMove,
-  signIn,
-  signOut,
   upsertOpportunity,
 } from "./services/opportunityRepository";
-import type { BusinessUnit, ClientDraft, ClientOption, CurrentUser, Filters, FunnelStage, OfficialSalesSegment, Opportunity, OptionLists } from "./types";
+import { useAuth } from "./hooks/useAuth";
+import { useOptionLists } from "./hooks/useOptionLists";
+import type { BusinessUnit, CurrentUser, Filters, FunnelStage, Opportunity, OptionLists } from "./types";
 import { todayIso } from "./utils/metrics";
 import { visibleOpportunitiesForUser } from "./utils/opportunityVisibility";
 import { opportunityLifecycle } from "./utils/opportunityLifecycle";
@@ -32,43 +30,95 @@ import { reportToday } from "./utils/reportingPeriod";
 
 function App() {
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
-  const [optionLists, setOptionLists] = useState<OptionLists>({
-    clients: [],
-    clientOptions: [],
-    sellers: [],
-    segments: [],
-    services: [],
-    servicesBySegment: DEFAULT_SERVICES_BY_SEGMENT,
-  });
-  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
+  const optionListsState = useOptionLists();
   const [selectedBusinessUnit, setSelectedBusinessUnit] = useState<BusinessUnit>(DEFAULT_BUSINESS_UNIT);
-  const [selectedMonth, setSelectedMonth] = useState(() => reportToday().slice(0, 7));
-  const [isLoading, setIsLoading] = useState(true);
-  const [filters, setFilters] = useState<Filters>({ seller: "", stage: "", segment: "", service: "", search: "" });
-  const [selected, setSelected] = useState<Opportunity | null>(null);
-  const [modalMode, setModalMode] = useState<"view" | "edit" | "create">("view");
-  const [initialEditStage, setInitialEditStage] = useState<FunnelStage>();
   const [showOfflineFallbackWarning, setShowOfflineFallbackWarning] = useState(false);
 
-  useEffect(() => {
-    loadCurrentUser()
-      .then(async (loadedUser) => {
-        setCurrentUser(loadedUser);
-        if (!loadedUser) return;
-        setSelectedBusinessUnit(loadedUser.allowedBusinessUnits[0] ?? DEFAULT_BUSINESS_UNIT);
-        const [loadedOpportunities, loadedOptions] = await Promise.all([loadOpportunities(), loadOptionLists()]);
-        setOpportunities(loadedOpportunities);
-        setOptionLists(loadedOptions);
-        setShowOfflineFallbackWarning(lastLoadUsedFallback);
-      })
-      .finally(() => setIsLoading(false));
-  }, []);
+  async function loadUserData(user: CurrentUser) {
+    setSelectedBusinessUnit(user.allowedBusinessUnits[0] ?? DEFAULT_BUSINESS_UNIT);
+    const [loadedOpportunities, loadedOptions] = await Promise.all([loadOpportunities(), loadOptionLists()]);
+    setOpportunities(loadedOpportunities);
+    optionListsState.setOptionLists(loadedOptions);
+    setShowOfflineFallbackWarning(lastLoadUsedFallback);
+  }
+
+  const { currentUser, isLoading, login, logout } = useAuth(loadUserData);
 
   useEffect(() => {
     if (!isLoading) {
       persistOpportunities(opportunities);
     }
   }, [isLoading, opportunities]);
+
+  function handleSignOut() {
+    logout();
+    setOpportunities([]);
+    setSelectedBusinessUnit(DEFAULT_BUSINESS_UNIT);
+  }
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#eef3f8] px-4 py-10 text-sm font-semibold text-slate-500">Carregando CRM...</div>
+    );
+  }
+
+  if (!currentUser) {
+    return <LoginScreen onLogin={login} />;
+  }
+
+  return (
+    <ErrorBoundary>
+      <AuthenticatedApp
+        currentUser={currentUser}
+        opportunities={opportunities}
+        setOpportunities={setOpportunities}
+        optionLists={optionListsState.optionLists}
+        onAddOption={optionListsState.handleAddOption}
+        onAddClient={optionListsState.handleAddClient}
+        onDeleteOption={optionListsState.handleDeleteOption}
+        selectedBusinessUnit={selectedBusinessUnit}
+        setSelectedBusinessUnit={setSelectedBusinessUnit}
+        showOfflineFallbackWarning={showOfflineFallbackWarning}
+        onSignOut={handleSignOut}
+      />
+    </ErrorBoundary>
+  );
+}
+
+interface AuthenticatedAppProps {
+  currentUser: CurrentUser;
+  opportunities: Opportunity[];
+  setOpportunities: Dispatch<SetStateAction<Opportunity[]>>;
+  optionLists: OptionLists;
+  onAddOption: ReturnType<typeof useOptionLists>["handleAddOption"];
+  onAddClient: ReturnType<typeof useOptionLists>["handleAddClient"];
+  onDeleteOption: ReturnType<typeof useOptionLists>["handleDeleteOption"];
+  selectedBusinessUnit: BusinessUnit;
+  setSelectedBusinessUnit: (businessUnit: BusinessUnit) => void;
+  showOfflineFallbackWarning: boolean;
+  onSignOut: () => void;
+}
+
+function AuthenticatedApp({
+  currentUser,
+  opportunities,
+  setOpportunities,
+  optionLists,
+  onAddOption,
+  onAddClient,
+  onDeleteOption,
+  selectedBusinessUnit,
+  setSelectedBusinessUnit,
+  showOfflineFallbackWarning,
+  onSignOut,
+}: AuthenticatedAppProps) {
+  const [selectedMonth, setSelectedMonth] = useState(() => reportToday().slice(0, 7));
+  const [filters, setFilters] = useState<Filters>({ seller: "", stage: "", segment: "", service: "", search: "" });
+  const [selected, setSelected] = useState<Opportunity | null>(null);
+  const [modalMode, setModalMode] = useState<"view" | "edit" | "create">("view");
+  const [initialEditStage, setInitialEditStage] = useState<FunnelStage>();
+  const [opportunityPendingDelete, setOpportunityPendingDelete] = useState<Opportunity | null>(null);
+  const [exportError, setExportError] = useState("");
 
   const visibleOpportunities = useMemo(
     () => visibleOpportunitiesForUser(opportunities, currentUser, selectedBusinessUnit),
@@ -101,45 +151,6 @@ function App() {
     [filteredOpportunities, selectedMonth],
   );
 
-  async function handleAddOption(type: keyof OptionLists, name: string, segment?: OfficialSalesSegment) {
-    await addOption(type, name, segment);
-    const nextOptions = await loadOptionLists();
-    setOptionLists(nextOptions);
-  }
-
-  async function handleAddClient(client: ClientDraft): Promise<ClientOption> {
-    const createdClient = await addClient(client);
-    const nextOptions = await loadOptionLists();
-    setOptionLists(nextOptions);
-    return createdClient;
-  }
-
-  async function handleDeleteOption(type: keyof OptionLists, name: string, segment?: OfficialSalesSegment) {
-    await deleteOption(type, name, segment);
-    const nextOptions = await loadOptionLists();
-    setOptionLists(nextOptions);
-  }
-
-  async function handleLogin(email: string, password: string) {
-    await signIn(email, password);
-    const loadedUser = await loadCurrentUser();
-    setCurrentUser(loadedUser);
-    if (!loadedUser) return;
-    setSelectedBusinessUnit(loadedUser.allowedBusinessUnits[0] ?? DEFAULT_BUSINESS_UNIT);
-    const [loadedOpportunities, loadedOptions] = await Promise.all([loadOpportunities(), loadOptionLists()]);
-    setOpportunities(loadedOpportunities);
-    setOptionLists(loadedOptions);
-    setShowOfflineFallbackWarning(lastLoadUsedFallback);
-  }
-
-  function handleSignOut() {
-    signOut();
-    setCurrentUser(null);
-    setOpportunities([]);
-    setSelected(null);
-    setSelectedBusinessUnit(DEFAULT_BUSINESS_UNIT);
-  }
-
   function handleBusinessUnitChange(businessUnit: BusinessUnit) {
     setSelectedBusinessUnit(businessUnit);
     setFilters((current) => ({ ...current, segment: "", service: "" }));
@@ -150,7 +161,6 @@ function App() {
   }
 
   function canEditOpportunity(opportunity: Opportunity) {
-    if (!currentUser) return false;
     const canAccessBusinessUnit = currentUser.allowedBusinessUnits.includes(opportunity.businessUnit);
     const canAccessSeller =
       currentUser.role === "manager" || currentUser.role === "admin" || opportunity.seller === currentUser.sellerName;
@@ -159,7 +169,7 @@ function App() {
 
   async function handleMove(id: string, stage: FunnelStage) {
     const sourceOpportunity = opportunities.find((opportunity) => opportunity.id === id);
-    if (!sourceOpportunity || sourceOpportunity.stage === stage || !currentUser || !canEditOpportunity(sourceOpportunity)) {
+    if (!sourceOpportunity || sourceOpportunity.stage === stage || !canEditOpportunity(sourceOpportunity)) {
       return;
     }
 
@@ -187,18 +197,16 @@ function App() {
   }
 
   async function handleSave(opportunity: Opportunity) {
-    if (!currentUser) return;
     const isCreating = modalMode === "create";
     const existing = opportunities.find((item) => item.id === opportunity.id);
     const savedOpportunity: Opportunity = {
       ...opportunity,
       createdAt: existing?.createdAt ?? opportunity.createdAt ?? (!existing ? new Date().toISOString() : undefined),
       businessUnit: existing?.businessUnit ?? selectedBusinessUnit,
-      lastInteractionAt: initialEditStage && existing?.stage !== opportunity.stage ? todayIso() : opportunity.lastInteractionAt,
+      lastInteractionAt:
+        initialEditStage && existing?.stage !== opportunity.stage ? todayIso() : opportunity.lastInteractionAt,
       seller:
-        currentUser.role === "manager" || currentUser.role === "admin"
-          ? opportunity.seller
-          : currentUser.sellerName,
+        currentUser.role === "manager" || currentUser.role === "admin" ? opportunity.seller : currentUser.sellerName,
     };
     await upsertOpportunity(savedOpportunity);
     setOpportunities((current) => {
@@ -208,19 +216,25 @@ function App() {
         : [savedOpportunity, ...current];
     });
     if (existing && existing.stage !== savedOpportunity.stage) {
-      await recordStageMove(savedOpportunity.id, existing.stage, savedOpportunity.stage, currentUser).catch(logHistoryError);
+      await recordStageMove(savedOpportunity.id, existing.stage, savedOpportunity.stage, currentUser).catch(
+        logHistoryError,
+      );
     }
     setSelected(isCreating ? null : savedOpportunity);
     setInitialEditStage(undefined);
     setModalMode("view");
   }
 
-  async function handleDeleteOpportunity(opportunity: Opportunity) {
-    if (currentUser?.role !== "manager" && currentUser?.role !== "admin") return;
-    const confirmed = window.confirm(`Excluir a oportunidade "${opportunity.opportunityName}" de ${opportunity.clientName}?`);
-    if (!confirmed) return;
-    await deleteOpportunity(opportunity.id);
-    setOpportunities((current) => current.filter((item) => item.id !== opportunity.id));
+  function handleDeleteOpportunity(opportunity: Opportunity) {
+    if (currentUser.role !== "manager" && currentUser.role !== "admin") return;
+    setOpportunityPendingDelete(opportunity);
+  }
+
+  async function confirmDeleteOpportunity() {
+    if (!opportunityPendingDelete) return;
+    await deleteOpportunity(opportunityPendingDelete.id);
+    setOpportunities((current) => current.filter((item) => item.id !== opportunityPendingDelete.id));
+    setOpportunityPendingDelete(null);
     setSelected(null);
     setModalMode("view");
   }
@@ -231,45 +245,50 @@ function App() {
     setModalMode("create");
   }
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#eef3f8] px-4 py-10 text-sm font-semibold text-slate-500">
-        Carregando CRM...
-      </div>
-    );
-  }
-
-  if (!currentUser && !isLoading) {
-    return <LoginScreen onLogin={handleLogin} />;
-  }
-
   return (
     <div className="min-h-screen bg-[#eef3f8]">
       <Header
         onAdd={openCreate}
         onExport={() => {
-          if (currentUser?.role === "admin" || currentUser?.role === "manager") {
+          if (currentUser.role === "admin" || currentUser.role === "manager") {
             void exportOpportunitiesWorkbook({
               opportunities: visibleOpportunities,
               businessUnit: selectedBusinessUnit,
               selectedMonth,
               generatedBy: currentUser.name,
             }).catch(() => {
-              window.alert("Não foi possível gerar a planilha. Tente novamente.");
+              setExportError("Não foi possível gerar a planilha. Tente novamente.");
             });
           }
         }}
         storageMode={isSupabaseConfigured ? "cloud" : "local"}
-        currentUser={currentUser!}
+        currentUser={currentUser}
         selectedBusinessUnit={selectedBusinessUnit}
         onBusinessUnitChange={handleBusinessUnitChange}
-        onSignOut={handleSignOut}
+        onSignOut={onSignOut}
       />
-      {showOfflineFallbackWarning && (
-        <div className="mx-auto max-w-[1800px] px-4 pt-4 sm:px-6">
-          <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
-            Não foi possível conectar ao Supabase agora. Exibindo dados locais, que podem estar desatualizados — evite exportar relatórios até a conexão voltar.
-          </div>
+      {(showOfflineFallbackWarning || exportError) && (
+        <div className="mx-auto max-w-[1800px] space-y-3 px-4 pt-4 sm:px-6">
+          {showOfflineFallbackWarning && (
+            <div
+              role="alert"
+              className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900"
+            >
+              Não foi possível conectar ao Supabase agora. Exibindo dados locais, que podem estar desatualizados — evite
+              exportar relatórios até a conexão voltar.
+            </div>
+          )}
+          {exportError && (
+            <div
+              role="alert"
+              className="flex items-start justify-between gap-3 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-900"
+            >
+              {exportError}
+              <button onClick={() => setExportError("")} className="shrink-0 text-red-700 underline">
+                Fechar
+              </button>
+            </div>
+          )}
         </div>
       )}
       <DashboardMetrics
@@ -281,14 +300,14 @@ function App() {
         filters={filters}
         onChange={setFilters}
         optionLists={optionLists}
-        currentUser={currentUser!}
+        currentUser={currentUser}
         selectedBusinessUnit={selectedBusinessUnit}
       />
       <PeriodReport
         opportunities={filteredOpportunities}
         businessUnit={selectedBusinessUnit}
-        generatedBy={currentUser!.name}
-        canExport={currentUser!.role === "admin" || currentUser!.role === "manager"}
+        generatedBy={currentUser.name}
+        canExport={currentUser.role === "admin" || currentUser.role === "manager"}
       />
       <FunnelBoard
         key={JSON.stringify([selectedBusinessUnit, selectedMonth, filters])}
@@ -305,8 +324,8 @@ function App() {
         onMove={handleMove}
       />
       <footer className="mx-auto max-w-[1800px] px-4 pb-8 text-xs text-slate-500 sm:px-6">
-        Integração pronta: configure as variáveis do Supabase em <code>.env</code> para colaboração na nuvem. A exportação de planilha
-        fica restrito a administradores e gestores.
+        Integração pronta: configure as variáveis do Supabase em <code>.env</code> para colaboração na nuvem. A
+        exportação de planilha fica restrito a administradores e gestores.
         <span className="mt-2 block font-semibold text-slate-400">
           Desenvolvido por Paulo Penna - Atlantic Ocean Services 2026
         </span>
@@ -325,12 +344,22 @@ function App() {
           onSave={handleSave}
           onDelete={handleDeleteOpportunity}
           optionLists={optionLists}
-          onAddOption={handleAddOption}
-          onAddClient={handleAddClient}
-          onDeleteOption={handleDeleteOption}
-          currentUser={currentUser!}
+          onAddOption={onAddOption}
+          onAddClient={onAddClient}
+          onDeleteOption={onDeleteOption}
+          currentUser={currentUser}
           selectedBusinessUnit={selectedBusinessUnit}
           canEdit={selected ? canEditOpportunity(selected) : true}
+        />
+      )}
+      {opportunityPendingDelete && (
+        <ConfirmDialog
+          title="Excluir oportunidade"
+          message={`Excluir a oportunidade "${opportunityPendingDelete.opportunityName}" de ${opportunityPendingDelete.clientName}?`}
+          confirmLabel="Excluir"
+          danger
+          onConfirm={confirmDeleteOpportunity}
+          onCancel={() => setOpportunityPendingDelete(null)}
         />
       )}
     </div>

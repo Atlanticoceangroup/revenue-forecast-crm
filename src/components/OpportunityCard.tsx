@@ -54,19 +54,34 @@ export function OpportunityCard({ opportunity, onOpen, onMove }: OpportunityCard
           className="col-span-2 min-w-0 rounded text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-600 md:col-span-1"
           aria-label={`Abrir ${opportunity.opportunityName}, cliente ${opportunity.clientName}`}
         >
-          <span className="block truncate text-sm font-bold text-slate-950" title={opportunity.clientName}>{opportunity.clientName}</span>
-          <span className="mt-1 block truncate text-sm text-slate-600" title={opportunity.opportunityName}>{opportunity.opportunityName}</span>
-          <span className="mt-1 block truncate text-xs text-slate-500" title={`${opportunity.segment} · ${opportunity.service}`}>{opportunity.segment} · {opportunity.service}</span>
+          <span className="block truncate text-sm font-bold text-slate-950" title={opportunity.clientName}>
+            {opportunity.clientName}
+          </span>
+          <span className="mt-1 block truncate text-sm text-slate-600" title={opportunity.opportunityName}>
+            {opportunity.opportunityName}
+          </span>
+          <span
+            className="mt-1 block truncate text-xs text-slate-500"
+            title={`${opportunity.segment} · ${opportunity.service}`}
+          >
+            {opportunity.segment} · {opportunity.service}
+          </span>
         </button>
         <div className="min-w-0">
           <p className="text-xs text-slate-500">Fee Atlantic</p>
-          <p className="mt-1 break-words text-base font-bold text-slate-950">{fee === null ? "Não informado" : formatMoney(fee, currency)}</p>
+          <p className="mt-1 break-words text-base font-bold text-slate-950">
+            {fee === null ? "Não informado" : formatMoney(fee, currency)}
+          </p>
           <p className="mt-1 text-xs text-slate-600">Bruto: {formatMoney(opportunity.value, currency)}</p>
           <p className="mt-1 text-xs text-slate-500">Probabilidade: {opportunity.probability}%</p>
         </div>
         <div className="min-w-0">
-          <p className="flex items-center gap-1 text-xs text-slate-500"><UserRound size={13} aria-hidden="true" /> Responsável</p>
-          <p className="mt-1 truncate text-sm font-semibold text-slate-700" title={opportunity.seller}>{opportunity.seller}</p>
+          <p className="flex items-center gap-1 text-xs text-slate-500">
+            <UserRound size={13} aria-hidden="true" /> Responsável
+          </p>
+          <p className="mt-1 truncate text-sm font-semibold text-slate-700" title={opportunity.seller}>
+            {opportunity.seller}
+          </p>
           <p className="mt-1 text-xs text-slate-500">Prioridade {opportunity.priority}</p>
         </div>
         <label className="block min-w-0">
@@ -81,19 +96,32 @@ export function OpportunityCard({ opportunity, onOpen, onMove }: OpportunityCard
             onChange={(event) => void handleStageChange(event.target.value as FunnelStage)}
             className="min-h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-semibold text-slate-700 focus-visible:outline-cyan-600 disabled:cursor-not-allowed disabled:opacity-70"
           >
-            {FUNNEL_STAGES.map((stage) => <option key={stage} value={stage}>{stage}</option>)}
+            {FUNNEL_STAGES.map((stage) => (
+              <option key={stage} value={stage}>
+                {stage}
+              </option>
+            ))}
           </select>
         </label>
         <div className="min-w-0">
-          <p className="flex items-center gap-1 text-xs text-slate-500"><CalendarClock size={13} aria-hidden="true" /> {isClosed ? "Fechamento" : "Próxima ação"}</p>
+          <p className="flex items-center gap-1 text-xs text-slate-500">
+            <CalendarClock size={13} aria-hidden="true" /> {isClosed ? "Fechamento" : "Próxima ação"}
+          </p>
           <p className={`mt-1 text-sm font-semibold ${needsAttention ? "text-amber-800" : "text-slate-700"}`}>
             {isClosed ? formatDate(opportunity.closedAt) : formatDate(opportunity.nextActionDate)}
             {isOverdue ? " · atrasada" : ""}
           </p>
-          <p className="mt-1 truncate text-xs text-slate-500" title={isClosed ? opportunity.lossReason : opportunity.nextStep}>
+          <p
+            className="mt-1 truncate text-xs text-slate-500"
+            title={isClosed ? opportunity.lossReason : opportunity.nextStep}
+          >
             {isClosed ? opportunity.lossReason || "Oportunidade encerrada" : opportunity.nextStep}
           </p>
-          {isStalled && <p className={`mt-1 text-xs font-semibold ${isCritical ? "text-red-700" : "text-amber-800"}`}>{stalled} dias sem interação</p>}
+          {isStalled && (
+            <p className={`mt-1 text-xs font-semibold ${isCritical ? "text-red-700" : "text-amber-800"}`}>
+              {stalled} dias sem interação
+            </p>
+          )}
         </div>
         <button
           type="button"
@@ -104,7 +132,11 @@ export function OpportunityCard({ opportunity, onOpen, onMove }: OpportunityCard
           Detalhes <ArrowUpRight size={15} aria-hidden="true" />
         </button>
       </div>
-      {moveError && <p role="alert" className="border-t border-red-100 px-4 py-3 text-sm text-red-700">{moveError}</p>}
+      {moveError && (
+        <p role="alert" className="border-t border-red-100 px-4 py-3 text-sm text-red-700">
+          {moveError}
+        </p>
+      )}
     </article>
   );
 }

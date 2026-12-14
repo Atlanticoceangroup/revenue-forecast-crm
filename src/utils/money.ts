@@ -15,7 +15,12 @@ export function opportunityFee(opportunity: Opportunity): number | null {
 }
 
 export function formatMoney(value: number, currency: Currency = "BRL") {
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency, currencyDisplay: "code", minimumFractionDigits: 2 }).format(value);
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency,
+    currencyDisplay: "code",
+    minimumFractionDigits: 2,
+  }).format(value);
 }
 
 // Inputs accept Brazilian decimal notation and optional thousands separators.

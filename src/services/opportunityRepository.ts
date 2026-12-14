@@ -10,7 +10,17 @@ import {
 } from "../constants";
 import { mockOpportunities } from "../data/mockData";
 import { validateQuotation } from "../utils/money";
-import type { ClientDraft, ClientOption, CurrentUser, FunnelStage, OfficialSalesSegment, Opportunity, OpportunityHistory, OptionLists, UserRole } from "../types";
+import type {
+  ClientDraft,
+  ClientOption,
+  CurrentUser,
+  FunnelStage,
+  OfficialSalesSegment,
+  Opportunity,
+  OpportunityHistory,
+  OptionLists,
+  UserRole,
+} from "../types";
 
 const STORAGE_KEY = "crm-kanban-opportunities";
 const OPTION_STORAGE_KEY = "crm-kanban-options";
@@ -183,7 +193,9 @@ export async function addClient(client: ClientDraft): Promise<ClientOption> {
       .select("id,legal_name,trade_name");
     assertNoError(error, status);
     const rows = (data ?? []) as SupabaseClient[];
-    return toClientOption(rows[0] ?? { id: normalized.legalName, legal_name: normalized.legalName, trade_name: normalized.tradeName });
+    return toClientOption(
+      rows[0] ?? { id: normalized.legalName, legal_name: normalized.legalName, trade_name: normalized.tradeName },
+    );
   }
 
   const current = await loadOptionLists();
@@ -233,7 +245,14 @@ export async function loadOptionLists(): Promise<OptionLists> {
   return mergeOptionLists(
     stored
       ? JSON.parse(stored)
-      : { clients: [], clientOptions: [], sellers: [], segments: [], services: [], servicesBySegment: DEFAULT_SERVICES_BY_SEGMENT },
+      : {
+          clients: [],
+          clientOptions: [],
+          sellers: [],
+          segments: [],
+          services: [],
+          servicesBySegment: DEFAULT_SERVICES_BY_SEGMENT,
+        },
   );
 }
 
@@ -246,17 +265,18 @@ export async function addOption(type: keyof OptionLists, name: string, segment?:
     if (type === "clients") {
       const { error, status } = await supabase
         .from("clients")
-        .upsert({ legal_name: normalized, trade_name: normalized }, { onConflict: "legal_name", ignoreDuplicates: true });
+        .upsert(
+          { legal_name: normalized, trade_name: normalized },
+          { onConflict: "legal_name", ignoreDuplicates: true },
+        );
       assertNoError(error, status);
       return;
     }
 
-    const { error, status } = await supabase
-      .from("crm_options")
-      .upsert(toSupabaseOption(type, normalized, segment), {
-        onConflict: "option_type,name,segment",
-        ignoreDuplicates: true,
-      });
+    const { error, status } = await supabase.from("crm_options").upsert(toSupabaseOption(type, normalized, segment), {
+      onConflict: "option_type,name,segment",
+      ignoreDuplicates: true,
+    });
     assertNoError(error, status);
     return;
   }
@@ -527,7 +547,9 @@ function normalizeOpportunity(opportunity: Opportunity): Opportunity {
 }
 
 function normalizeBusinessUnit(value?: string): Opportunity["businessUnit"] {
-  return BUSINESS_UNITS.some((unit) => unit.id === value) ? (value as Opportunity["businessUnit"]) : DEFAULT_BUSINESS_UNIT;
+  return BUSINESS_UNITS.some((unit) => unit.id === value)
+    ? (value as Opportunity["businessUnit"])
+    : DEFAULT_BUSINESS_UNIT;
 }
 
 function businessUnitForSegment(segment: OfficialSalesSegment): Opportunity["businessUnit"] {
@@ -539,9 +561,7 @@ function normalizeAllowedBusinessUnits(
   role: UserRole,
 ): Opportunity["businessUnit"][] {
   const fallback = role === "seller" ? [DEFAULT_BUSINESS_UNIT] : BUSINESS_UNITS.map((unit) => unit.id);
-  const normalized = (values?.length ? values : fallback)
-    .map((value) => normalizeBusinessUnit(value))
-    .filter(Boolean);
+  const normalized = (values?.length ? values : fallback).map((value) => normalizeBusinessUnit(value)).filter(Boolean);
   return [...new Set(normalized)];
 }
 
@@ -559,12 +579,12 @@ function mergeOptionLists(optionLists: OptionLists): OptionLists {
 }
 
 function mergeClientOptions(optionLists: OptionLists): ClientOption[] {
-  const sourceOptions =
-    optionLists.clientOptions?.length
-      ? optionLists.clientOptions
-      : (optionLists.clients?.length ? optionLists.clients : mockOpportunities.map((opportunity) => opportunity.clientName)).map(
-          (name) => ({ id: name, displayName: name, legalName: name }),
-        );
+  const sourceOptions = optionLists.clientOptions?.length
+    ? optionLists.clientOptions
+    : (optionLists.clients?.length
+        ? optionLists.clients
+        : mockOpportunities.map((opportunity) => opportunity.clientName)
+      ).map((name) => ({ id: name, displayName: name, legalName: name }));
   const byId = new Map<string, ClientOption>();
   for (const option of sourceOptions) {
     byId.set(option.id, option);
@@ -585,7 +605,7 @@ function toSupabaseOption(type: keyof OptionLists, name: string, segment?: Offic
   return {
     option_type: optionListKeyToSupabaseType(type),
     name,
-    segment: type === "services" ? segment ?? "Projetos" : "global",
+    segment: type === "services" ? (segment ?? "Projetos") : "global",
   };
 }
 
@@ -605,7 +625,9 @@ function serviceOptionsBySegment(rows: SupabaseOption[]): Record<OfficialSalesSe
   return grouped;
 }
 
-function mergeServicesBySegment(values?: Partial<Record<OfficialSalesSegment, string[]>>): Record<OfficialSalesSegment, string[]> {
+function mergeServicesBySegment(
+  values?: Partial<Record<OfficialSalesSegment, string[]>>,
+): Record<OfficialSalesSegment, string[]> {
   return DEFAULT_SEGMENTS.reduce(
     (acc, segment) => {
       acc[segment] = uniqueSorted([...(DEFAULT_SERVICES_BY_SEGMENT[segment] ?? []), ...(values?.[segment] ?? [])]);
@@ -633,7 +655,5 @@ function normalizeSegment(value?: string): OfficialSalesSegment {
 }
 
 function uniqueSorted(values: string[]) {
-  return [...new Set(values.filter(Boolean).map((value) => value.trim()))].sort((a, b) =>
-    a.localeCompare(b, "pt-BR"),
-  );
+  return [...new Set(values.filter(Boolean).map((value) => value.trim()))].sort((a, b) => a.localeCompare(b, "pt-BR"));
 }
