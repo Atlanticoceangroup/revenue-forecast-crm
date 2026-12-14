@@ -1,32 +1,22 @@
-import {
-  AlertTriangle,
-  Banknote,
-  BarChart2,
-  CheckCircle2,
-  Clock3,
-  Gauge,
-  ListChecks,
-  Scale,
-  Target,
-  TimerReset,
-  TrendingDown,
-  TrendingUp,
-  Trophy,
-  UsersRound,
-  XCircle,
-} from "lucide-react";
 import { FUNNEL_STAGES, OPEN_STAGES } from "../constants";
 import { useMemo } from "react";
 import type { Opportunity } from "../types";
 import { numberFormat, sumFees } from "../utils/metrics";
 import { calculateDashboardMetrics } from "../utils/dashboardMetrics";
 import { formatMoney, opportunityCurrency } from "../utils/money";
-import { MetricCard } from "./MetricCard";
+import { MetricCard, type MetricAccent } from "./MetricCard";
 
 interface DashboardMetricsProps {
   opportunities: Opportunity[];
   selectedMonth: string;
   onMonthChange: (month: string) => void;
+}
+
+interface MetricDef {
+  label: string;
+  value: string | string[];
+  accent: MetricAccent;
+  detail?: string;
 }
 
 export function DashboardMetrics({ opportunities, selectedMonth, onMonthChange }: DashboardMetricsProps) {
@@ -58,60 +48,137 @@ export function DashboardMetrics({ opportunities, selectedMonth, onMonthChange }
   const bestCloser = metrics.wonRanking[0];
   const proposalConversion = metrics.stageConversionRates["Proposta Enviada"] ?? 0;
 
-  // Paleta com significado fixo: sky = pipeline/volume financeiro, emerald = desempenho positivo,
-  // rose = perda, amber = exige atenção, slate = contagem neutra. Tons se repetem entre métricas da
-  // mesma família de propósito.
-  const cards = [
-    ["Fee em aberto", money("openRevenue"), "bg-sky-600", Banknote, "Receita Atlantic no pipeline"],
-    ["Fee ganho", money("wonRevenue"), "bg-emerald-600", CheckCircle2, "Receita Atlantic confirmada"],
-    ["Fee perdido", money("lostRevenue"), "bg-rose-600", XCircle, "Receita Atlantic não realizada"],
-    ["Forecast do fee", money("weightedForecast"), "bg-sky-700", Gauge, "Fee x probabilidade"],
-    [
-      "Total de oportunidades",
-      numberFormat.format(metrics.totalOpportunities),
-      "bg-slate-800",
-      ListChecks,
-      "Todas as moedas",
-    ],
-    ["Oportunidades por etapa", `${topStage?.[1] ?? 0}`, "bg-slate-700", UsersRound, topStage?.[0] ?? "Sem etapa"],
-    ["Conversão geral", percent(metrics.overallConversionRate), "bg-emerald-600", TrendingUp, "Ganhas sobre total"],
-    ["Conversão proposta", percent(proposalConversion), "bg-emerald-600", BarChart2, "Avanço pós-proposta"],
-    ["Fee médio ganho", money("avgTicket"), "bg-emerald-600", Scale, "Somente ganhos com fee informado, por moeda"],
-    ["Ciclo médio", `${Math.round(metrics.avgConversionDays)} dias`, "bg-slate-700", Clock3, "Entrada até fechamento"],
-    [
-      "Parado médio",
-      `${Math.round(worstStall?.[1] ?? 0)} dias`,
-      "bg-amber-600",
-      TimerReset,
-      worstStall?.[0] ?? "Sem etapa",
-    ],
-    ["Win rate", percent(metrics.winRate), "bg-emerald-600", Trophy, "Ganhas / fechadas"],
-    ["Loss rate", percent(metrics.lossRate), "bg-rose-600", TrendingDown, "Perdidas / fechadas"],
-    ["Bruto das cotações", money("grossValue"), "bg-sky-600", Target, "Volume cotado, separado da receita Atlantic"],
-    ["Sem próxima ação", `${metrics.withoutNextAction}`, "bg-amber-600", AlertTriangle, "Oportunidades abertas"],
-    ["Paradas +7 dias", `${metrics.stalledOverSeven}`, "bg-amber-700", AlertTriangle, "Exigem follow-up"],
-    [
-      "Ranking negociação",
-      byCurrency.map(({ currency, metrics }) => {
-        const leader = metrics.negotiationRanking[0];
-        return leader ? `${leader.seller} · ${formatMoney(leader.value, currency)}` : `${currency}: sem negociações`;
-      }),
-      "bg-slate-700",
-      Trophy,
-      "Maior fee em cada moeda",
-    ],
-    [
-      "Ranking ganhos",
-      bestCloser ? `${bestCloser.seller}` : "Sem ganhos",
-      "bg-emerald-600",
-      Trophy,
-      bestCloser ? `${bestCloser.count} oportunidades` : "Sem ganhos",
-    ],
-  ] as const;
+  // Cada grupo responde uma pergunta que o time comercial faz ao abrir o painel: o que está em
+  // jogo, o que fechou, o processo está saudável, e o que precisa de atenção agora.
+  const groups: Array<{ title: string; metrics: MetricDef[] }> = [
+    {
+      title: "Pipeline em aberto",
+      metrics: [
+        {
+          label: "Fee em aberto",
+          value: money("openRevenue"),
+          accent: "neutral",
+          detail: "Receita Atlantic no pipeline",
+        },
+        {
+          label: "Forecast do fee",
+          value: money("weightedForecast"),
+          accent: "neutral",
+          detail: "Fee x probabilidade",
+        },
+        {
+          label: "Bruto das cotações",
+          value: money("grossValue"),
+          accent: "neutral",
+          detail: "Volume cotado, separado da receita Atlantic",
+        },
+        {
+          label: "Total de oportunidades",
+          value: numberFormat.format(metrics.totalOpportunities),
+          accent: "neutral",
+          detail: "Todas as moedas",
+        },
+        {
+          label: "Oportunidades por etapa",
+          value: `${topStage?.[1] ?? 0}`,
+          accent: "neutral",
+          detail: topStage?.[0] ?? "Sem etapa",
+        },
+      ],
+    },
+    {
+      title: "Resultado do período",
+      metrics: [
+        { label: "Fee ganho", value: money("wonRevenue"), accent: "positive", detail: "Receita Atlantic confirmada" },
+        {
+          label: "Fee perdido",
+          value: money("lostRevenue"),
+          accent: "negative",
+          detail: "Receita Atlantic não realizada",
+        },
+        { label: "Win rate", value: percent(metrics.winRate), accent: "positive", detail: "Ganhas / fechadas" },
+        { label: "Loss rate", value: percent(metrics.lossRate), accent: "negative", detail: "Perdidas / fechadas" },
+        {
+          label: "Fee médio ganho",
+          value: money("avgTicket"),
+          accent: "positive",
+          detail: "Somente ganhos com fee informado, por moeda",
+        },
+      ],
+    },
+    {
+      title: "Conversão e ritmo",
+      metrics: [
+        {
+          label: "Conversão geral",
+          value: percent(metrics.overallConversionRate),
+          accent: "positive",
+          detail: "Ganhas sobre total",
+        },
+        {
+          label: "Conversão proposta",
+          value: percent(proposalConversion),
+          accent: "positive",
+          detail: "Avanço pós-proposta",
+        },
+        {
+          label: "Ciclo médio",
+          value: `${Math.round(metrics.avgConversionDays)} dias`,
+          accent: "neutral",
+          detail: "Entrada até fechamento",
+        },
+        {
+          label: "Parado médio",
+          value: `${Math.round(worstStall?.[1] ?? 0)} dias`,
+          accent: "warning",
+          detail: worstStall?.[0] ?? "Sem etapa",
+        },
+      ],
+    },
+    {
+      title: "Exige atenção",
+      metrics: [
+        {
+          label: "Sem próxima ação",
+          value: `${metrics.withoutNextAction}`,
+          accent: "warning",
+          detail: "Oportunidades abertas",
+        },
+        {
+          label: "Paradas +7 dias",
+          value: `${metrics.stalledOverSeven}`,
+          accent: "warning",
+          detail: "Exigem follow-up",
+        },
+      ],
+    },
+    {
+      title: "Destaques do time",
+      metrics: [
+        {
+          label: "Ranking negociação",
+          value: byCurrency.map(({ currency, metrics }) => {
+            const leader = metrics.negotiationRanking[0];
+            return leader
+              ? `${leader.seller} · ${formatMoney(leader.value, currency)}`
+              : `${currency}: sem negociações`;
+          }),
+          accent: "neutral",
+          detail: "Maior fee em cada moeda",
+        },
+        {
+          label: "Ranking ganhos",
+          value: bestCloser ? bestCloser.seller : "Sem ganhos",
+          accent: "positive",
+          detail: bestCloser ? `${bestCloser.count} oportunidades` : "Sem ganhos",
+        },
+      ],
+    },
+  ];
 
   return (
     <section className="mx-auto max-w-[1800px] px-4 py-5 sm:px-6">
-      <div className="mb-4 rounded-lg border border-cyan-100 bg-cyan-50 px-4 py-3 text-sm text-cyan-900">
+      <div className="mb-4 rounded-lg border border-teal-100 bg-teal-50 px-4 py-3 text-sm text-teal-900">
         Todos os indicadores consideram oportunidades de todas as moedas. Os valores financeiros aparecem separados por
         moeda, sem conversão cambial. Receita e forecast calculados pelo fee da Atlantic.
         {metrics.missingFeeCount > 0 && (
@@ -121,24 +188,37 @@ export function DashboardMetrics({ opportunities, selectedMonth, onMonthChange }
           </p>
         )}
       </div>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        {cards.map(([label, value, tone, Icon, detail]) => (
-          <MetricCard key={label} label={label} value={value} tone={tone} Icon={Icon} detail={detail} />
+      <div className="space-y-5">
+        {groups.map((group) => (
+          <div key={group.title}>
+            <h2 className="mb-2 text-xs font-bold uppercase tracking-normal text-stone-500">{group.title}</h2>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+              {group.metrics.map((metric) => (
+                <MetricCard
+                  key={metric.label}
+                  label={metric.label}
+                  value={metric.value}
+                  accent={metric.accent}
+                  detail={metric.detail}
+                />
+              ))}
+            </div>
+          </div>
         ))}
       </div>
-      <div className="mt-4 grid gap-3 lg:grid-cols-2">
-        <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-soft">
-          <h2 className="text-sm font-bold uppercase tracking-normal text-slate-500">Taxa de conversão por etapa</h2>
+      <div className="mt-5 grid gap-3 lg:grid-cols-2">
+        <div className="rounded-lg border border-stone-200 bg-white p-4 shadow-soft">
+          <h2 className="text-sm font-bold uppercase tracking-normal text-stone-500">Taxa de conversão por etapa</h2>
           <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {FUNNEL_STAGES.slice(0, -2).map((stage) => (
               <div key={stage}>
-                <div className="mb-1 flex items-center justify-between text-xs text-slate-500">
+                <div className="mb-1 flex items-center justify-between text-xs text-stone-500">
                   <span className="truncate">{stage}</span>
                   <b>{percent(metrics.stageConversionRates[stage] ?? 0)}</b>
                 </div>
-                <div className="h-2 rounded-full bg-slate-100">
+                <div className="h-2 rounded-full bg-stone-100">
                   <div
-                    className="h-2 rounded-full bg-slate-900"
+                    className="h-2 rounded-full bg-stone-900"
                     style={{ width: `${Math.round((metrics.stageConversionRates[stage] ?? 0) * 100)}%` }}
                   />
                 </div>
@@ -146,8 +226,8 @@ export function DashboardMetrics({ opportunities, selectedMonth, onMonthChange }
             ))}
           </div>
         </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-soft">
-          <h2 className="text-sm font-bold uppercase tracking-normal text-slate-500">Ranking executivo</h2>
+        <div className="rounded-lg border border-stone-200 bg-white p-4 shadow-soft">
+          <h2 className="text-sm font-bold uppercase tracking-normal text-stone-500">Ranking executivo</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <div className="space-y-3">
               {byCurrency.map(({ currency, metrics }) => (
@@ -171,11 +251,11 @@ export function DashboardMetrics({ opportunities, selectedMonth, onMonthChange }
           </div>
         </div>
       </div>
-      <div className="mt-4 rounded-lg border border-slate-200 bg-white p-4 shadow-soft">
+      <div className="mt-4 rounded-lg border border-stone-200 bg-white p-4 shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-bold uppercase tracking-normal text-slate-500">Dashboard de gestão mensal</h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <h2 className="text-sm font-bold uppercase tracking-normal text-stone-500">Dashboard de gestão mensal</h2>
+            <p className="mt-1 text-xs text-stone-500">
               Ganhos, perdas, ranking e pipeline da base operacional selecionada.
             </p>
           </div>
@@ -184,7 +264,7 @@ export function DashboardMetrics({ opportunities, selectedMonth, onMonthChange }
             aria-label="Mês dos indicadores"
             value={selectedMonth}
             onChange={(event) => onMonthChange(event.target.value)}
-            className="h-10 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-700 outline-none focus:border-slate-500"
+            className="h-10 rounded-lg border border-stone-200 bg-stone-50 px-3 text-sm font-semibold text-stone-700 outline-none focus:border-teal-700"
           />
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-4">
@@ -202,7 +282,7 @@ export function DashboardMetrics({ opportunities, selectedMonth, onMonthChange }
           <MiniMetric
             label="Top vendedor do mês por ganhos"
             value={monthly.sellerRanking[0]?.seller ?? "Sem ganhos"}
-            tone="text-slate-800"
+            tone="text-stone-800"
           />
         </div>
         <div className="mt-4 grid gap-3 lg:grid-cols-3">
@@ -232,8 +312,8 @@ export function DashboardMetrics({ opportunities, selectedMonth, onMonthChange }
 
 function MiniMetric({ label, value, tone }: { label: string; value: string; tone: string }) {
   return (
-    <div className="rounded-lg bg-slate-50 p-3">
-      <p className="text-xs font-bold uppercase tracking-normal text-slate-500">{label}</p>
+    <div className="rounded-lg bg-stone-50 p-3">
+      <p className="text-xs font-bold uppercase tracking-normal text-stone-500">{label}</p>
       <p className={`mt-2 whitespace-pre-line break-words text-base font-bold ${tone}`}>{value}</p>
     </div>
   );
@@ -241,20 +321,20 @@ function MiniMetric({ label, value, tone }: { label: string; value: string; tone
 
 function Ranking({ title, data }: { title: string; data: Array<[string, string]> }) {
   return (
-    <div className="rounded-lg bg-slate-50 p-3">
-      <p className="text-xs font-bold uppercase tracking-normal text-slate-500">{title}</p>
+    <div className="rounded-lg bg-stone-50 p-3">
+      <p className="text-xs font-bold uppercase tracking-normal text-stone-500">{title}</p>
       <div className="mt-2 space-y-2">
         {data.length ? (
           data.map(([seller, value], index) => (
             <div key={seller} className="flex items-center justify-between gap-3 text-sm">
-              <span className="min-w-0 break-words font-semibold text-slate-700">
+              <span className="min-w-0 break-words font-semibold text-stone-700">
                 {index + 1}. {seller}
               </span>
-              <span className="min-w-0 whitespace-pre-line break-words text-right text-slate-500">{value}</span>
+              <span className="min-w-0 whitespace-pre-line break-words text-right text-stone-500">{value}</span>
             </div>
           ))
         ) : (
-          <span className="text-sm text-slate-400">Sem dados</span>
+          <span className="text-sm text-stone-400">Sem dados</span>
         )}
       </div>
     </div>

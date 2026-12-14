@@ -58,7 +58,7 @@ function App() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#eef3f8] px-4 py-10 text-sm font-semibold text-slate-500">Carregando CRM...</div>
+      <div className="min-h-screen bg-stone-100 px-4 py-10 text-sm font-semibold text-stone-500">Carregando CRM...</div>
     );
   }
 
@@ -246,7 +246,7 @@ function AuthenticatedApp({
   }
 
   return (
-    <div className="min-h-screen bg-[#eef3f8]">
+    <div className="min-h-screen bg-stone-100">
       <Header
         onAdd={openCreate}
         onExport={() => {
@@ -323,10 +323,10 @@ function AuthenticatedApp({
         }}
         onMove={handleMove}
       />
-      <footer className="mx-auto max-w-[1800px] px-4 pb-8 text-xs text-slate-500 sm:px-6">
+      <footer className="mx-auto max-w-[1800px] px-4 pb-8 text-xs text-stone-500 sm:px-6">
         Integração pronta: configure as variáveis do Supabase em <code>.env</code> para colaboração na nuvem. A
         exportação de planilha fica restrito a administradores e gestores.
-        <span className="mt-2 block font-semibold text-slate-400">Atlantic Ocean Services 2026</span>
+        <span className="mt-2 block font-semibold text-stone-400">Atlantic Ocean Services 2026</span>
       </footer>
       {(selected || modalMode === "create") && (
         <OpportunityModal

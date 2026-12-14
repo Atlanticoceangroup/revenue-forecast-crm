@@ -22,15 +22,15 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   render() {
     if (this.state.error) {
       return (
-        <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#eef3f8] px-4 text-center">
-          <h1 className="text-xl font-bold text-slate-950">Algo deu errado</h1>
-          <p className="max-w-md text-sm text-slate-600">
+        <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-stone-100 px-4 text-center">
+          <h1 className="text-xl font-bold text-stone-950">Algo deu errado</h1>
+          <p className="max-w-md text-sm text-stone-600">
             Ocorreu um erro inesperado na interface. Seus dados já salvos não foram afetados. Recarregue a página para
             continuar.
           </p>
           <button
             onClick={() => window.location.reload()}
-            className="rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white"
+            className="rounded-lg bg-stone-950 px-4 py-2 text-sm font-semibold text-white"
           >
             Recarregar
           </button>

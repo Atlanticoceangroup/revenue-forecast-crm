@@ -65,13 +65,13 @@ export function ClientSelect({
 
   return (
     <div className="block sm:col-span-2">
-      <span className="mb-1 block text-xs font-bold uppercase tracking-normal text-slate-500">Cliente</span>
+      <span className="mb-1 block text-xs font-bold uppercase tracking-normal text-stone-500">Cliente</span>
       <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
         <select
           name={name}
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none focus:border-slate-500 focus:bg-white"
+          className="h-10 w-full rounded-lg border border-stone-200 bg-stone-50 px-3 text-sm outline-none focus:border-stone-500 focus:bg-white"
         >
           {currentOptions.map((option) => (
             <option key={option.id} value={option.id}>
@@ -83,13 +83,13 @@ export function ClientSelect({
         <button
           type="button"
           onClick={() => setIsAdding((current) => !current)}
-          className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600"
+          className="rounded-lg border border-stone-200 px-3 py-2 text-xs font-bold text-stone-600"
         >
           Cadastrar cliente
         </button>
       </div>
       {isAdding ? (
-        <div className="mt-3 grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
+        <div className="mt-3 grid gap-3 rounded-lg border border-stone-200 bg-stone-50 p-3 sm:grid-cols-2">
           <ClientField
             label="Razão social"
             value={draft.legalName}
@@ -152,14 +152,14 @@ export function ClientSelect({
             <button
               type="button"
               onClick={() => setIsAdding(false)}
-              className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600"
+              className="rounded-lg border border-stone-200 px-3 py-2 text-xs font-bold text-stone-600"
             >
               Cancelar cadastro
             </button>
             <button
               type="button"
               onClick={handleAddClient}
-              className="rounded-lg bg-slate-950 px-3 py-2 text-xs font-bold text-white"
+              className="rounded-lg bg-stone-950 px-3 py-2 text-xs font-bold text-white"
             >
               Incluir cliente
             </button>
@@ -185,7 +185,7 @@ function ClientField({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-bold uppercase tracking-normal text-slate-500">
+      <span className="mb-1 block text-xs font-bold uppercase tracking-normal text-stone-500">
         {label}
         {required ? " *" : ""}
       </span>
@@ -194,7 +194,7 @@ function ClientField({
         value={value}
         required={required}
         onChange={(event) => onChange(event.target.value)}
-        className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-slate-500"
+        className="h-10 w-full rounded-lg border border-stone-200 bg-white px-3 text-sm outline-none focus:border-stone-500"
       />
     </label>
   );
