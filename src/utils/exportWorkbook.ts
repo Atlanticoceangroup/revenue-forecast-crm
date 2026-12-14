@@ -1,3 +1,4 @@
+import { crmDisplayName } from "./crmDisplayName";
 import { BUSINESS_UNITS, FUNNEL_STAGES } from "../constants";
 import type { BusinessUnit, Currency, Opportunity } from "../types";
 import { calculateMetrics, calculateMonthlyMetrics, daysBetween, sumFees } from "./metrics";
@@ -420,7 +421,7 @@ function createOpportunitiesSheet(opportunities: Opportunity[]): WorksheetDefini
       cell(opportunity.opportunityName),
       cell(opportunity.segment),
       cell(opportunity.service),
-      cell(opportunity.seller),
+      cell(crmDisplayName(opportunity.seller)),
       cell(opportunity.value, STYLE.currency),
       cell(
         opportunityFee(opportunity) === null
@@ -484,7 +485,7 @@ function createSellersSheet(opportunities: Opportunity[]): WorksheetDefinition {
     const lost = sellerOpportunities.filter((opportunity) => opportunity.stage === "Fechado - Perdido");
     const closedCount = won.length + lost.length;
     rows.push([
-      cell(seller),
+      cell(crmDisplayName(seller)),
       cell(open.length, STYLE.integer),
       cell(won.length, STYLE.integer),
       cell(lost.length, STYLE.integer),

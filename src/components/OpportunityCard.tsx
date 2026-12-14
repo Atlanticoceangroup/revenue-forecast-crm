@@ -1,3 +1,4 @@
+import { crmDisplayName } from "../utils/crmDisplayName";
 import { useRef, useState } from "react";
 import { CalendarClock, UserRound } from "lucide-react";
 import { FUNNEL_STAGES, STAGE_COLORS } from "../constants";
@@ -79,8 +80,8 @@ export function OpportunityCard({ opportunity, onOpen, onMove }: OpportunityCard
           <p className="flex items-center gap-1 text-xs text-stone-500">
             <UserRound size={13} aria-hidden="true" /> Responsável
           </p>
-          <p className="mt-1 truncate text-sm font-semibold text-stone-700" title={opportunity.seller}>
-            {opportunity.seller}
+          <p className="mt-1 truncate text-sm font-semibold text-stone-700" title={crmDisplayName(opportunity.seller)}>
+            {crmDisplayName(opportunity.seller)}
           </p>
           <p className="mt-1 text-xs text-stone-500">Prioridade {opportunity.priority}</p>
         </div>

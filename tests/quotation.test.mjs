@@ -129,6 +129,26 @@ test("formulário permite edição dos valores existentes e cards distinguem bru
   assert.ok(legacy.includes("Não informado"));
 });
 
+test("card e indicadores exibem ex-vendedor sem alterar a atribuição histórica", () => {
+  const formerSellerQuote = {
+    ...quotation,
+    seller: "Paulo Penna",
+    stage: "Fechado - Ganhou",
+    closedAt: "2026-11-04",
+  };
+  const card = api.renderCard({ opportunity: formerSellerQuote, onOpen: () => {}, onMove: async () => {} });
+  const dashboard = api.renderDashboard({
+    opportunities: [formerSellerQuote],
+    selectedMonth: "2026-11",
+    onMonthChange: () => {},
+  });
+  for (const html of [card, dashboard]) {
+    assert.match(html, /Ex-vendedor/);
+    assert.doesNotMatch(html, /Paulo Penna/);
+  }
+  assert.equal(formerSellerQuote.seller, "Paulo Penna");
+});
+
 test("atalho para perda abre o formulário com etapa, motivo e valores da cotação", () => {
   const html = api.renderForm({
     initial: quotation,
