@@ -27,15 +27,15 @@ export function FiltersBar({ filters, onChange, optionLists, currentUser, select
 
   return (
     <section className="mx-auto max-w-[1800px] px-4 sm:px-6">
-      <div className="grid gap-3 rounded-xl border border-ocean-100 bg-white p-3 shadow-soft sm:grid-cols-2 xl:grid-cols-[minmax(180px,1.5fr)_repeat(4,minmax(0,1fr))]">
+      <div className="grid gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-soft sm:grid-cols-2 xl:grid-cols-[minmax(180px,1.5fr)_repeat(4,minmax(0,1fr))]">
         <label className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ocean-300" size={18} />
+          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
           <input
             value={filters.search}
             onChange={(event) => onChange({ ...filters, search: event.target.value })}
             placeholder="Buscar cliente ou oportunidade"
             aria-label="Buscar cliente ou oportunidade"
-            className="h-11 w-full rounded-lg border border-ocean-100 bg-tide-50 pl-10 pr-3 text-sm outline-none transition focus:border-signal-400 focus:bg-white focus:ring-2 focus:ring-signal-100"
+            className="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm outline-none transition focus:border-slate-500 focus:bg-white"
           />
         </label>
         <select
@@ -43,7 +43,7 @@ export function FiltersBar({ filters, onChange, optionLists, currentUser, select
           value={isManager ? filters.seller : currentUser.sellerName}
           onChange={(event) => onChange({ ...filters, seller: event.target.value })}
           disabled={!isManager}
-          className="h-11 rounded-lg border border-ocean-100 bg-tide-50 px-3 text-sm outline-none transition focus:border-signal-400 focus:bg-white focus:ring-2 focus:ring-signal-100"
+          className="h-11 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-slate-500 focus:bg-white"
         >
           {isManager && <option value="">Todos os vendedores</option>}
           {sellerOptions.map((seller) => (
@@ -56,7 +56,7 @@ export function FiltersBar({ filters, onChange, optionLists, currentUser, select
           aria-label="Filtrar por etapa"
           value={filters.stage}
           onChange={(event) => onChange({ ...filters, stage: event.target.value })}
-          className="h-11 rounded-lg border border-ocean-100 bg-tide-50 px-3 text-sm outline-none transition focus:border-signal-400 focus:bg-white focus:ring-2 focus:ring-signal-100"
+          className="h-11 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-slate-500 focus:bg-white"
         >
           <option value="">Todas as etapas</option>
           {FUNNEL_STAGES.map((stage) => (
@@ -69,7 +69,7 @@ export function FiltersBar({ filters, onChange, optionLists, currentUser, select
           aria-label="Filtrar por segmento"
           value={filters.segment}
           onChange={(event) => onChange({ ...filters, segment: event.target.value, service: "" })}
-          className="h-11 rounded-lg border border-ocean-100 bg-tide-50 px-3 text-sm outline-none transition focus:border-signal-400 focus:bg-white focus:ring-2 focus:ring-signal-100"
+          className="h-11 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-slate-500 focus:bg-white"
         >
           <option value="">Todos os segmentos</option>
           {segmentOptions.map((segment) => (
@@ -82,7 +82,7 @@ export function FiltersBar({ filters, onChange, optionLists, currentUser, select
           aria-label="Filtrar por serviço"
           value={filters.service}
           onChange={(event) => onChange({ ...filters, service: event.target.value })}
-          className="h-11 rounded-lg border border-ocean-100 bg-tide-50 px-3 text-sm outline-none transition focus:border-signal-400 focus:bg-white focus:ring-2 focus:ring-signal-100"
+          className="h-11 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-slate-500 focus:bg-white"
         >
           <option value="">Todos os serviços</option>
           {serviceOptions.map((service) => (
@@ -97,7 +97,7 @@ export function FiltersBar({ filters, onChange, optionLists, currentUser, select
           <button
             type="button"
             onClick={clearFilters}
-            className="rounded-lg border border-ocean-100 bg-white px-3 py-1.5 text-xs font-semibold text-ocean-600 hover:bg-tide-50"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
           >
             Limpar filtros
           </button>
