@@ -1,6 +1,7 @@
 import { FUNNEL_STAGES, OPEN_STAGES } from "../constants";
 import type { Currency, FunnelStage, Opportunity } from "../types";
 import { opportunityCurrency, opportunityFee } from "./money";
+import { isFormerSeller } from "./crmDisplayName";
 
 export const BRL = new Intl.NumberFormat("pt-BR", {
   style: "currency",
@@ -158,7 +159,7 @@ export function calculateMonthlyMetrics(allOpportunities: Opportunity[], month: 
 
 function rankBySeller(opportunities: Opportunity[]) {
   const totals = opportunities.reduce<Record<string, number>>((acc, opportunity) => {
-    if (opportunityFee(opportunity) === null) return acc;
+    if (isFormerSeller(opportunity.seller) || opportunityFee(opportunity) === null) return acc;
     acc[opportunity.seller] = (acc[opportunity.seller] || 0) + opportunityFee(opportunity)!;
     return acc;
   }, {});
@@ -170,6 +171,7 @@ function rankBySeller(opportunities: Opportunity[]) {
 
 function rankWonBySeller(opportunities: Opportunity[]) {
   const totals = opportunities.reduce<Record<string, { count: number; value: number }>>((acc, opportunity) => {
+    if (isFormerSeller(opportunity.seller)) return acc;
     acc[opportunity.seller] ??= { count: 0, value: 0 };
     acc[opportunity.seller].count += 1;
     acc[opportunity.seller].value += opportunityFee(opportunity) ?? 0;

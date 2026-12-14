@@ -1,5 +1,6 @@
 import { FUNNEL_STAGES, OPEN_STAGES } from "../constants";
 import type { Opportunity } from "../types";
+import { isFormerSeller } from "./crmDisplayName";
 import {
   calculateMetrics,
   calculateMonthlyMetrics,
@@ -13,6 +14,7 @@ import { CURRENCIES, opportunityCurrency, opportunityFee } from "./money";
 function rankByCount(opportunities: Opportunity[]) {
   const counts = new Map<string, number>();
   for (const opportunity of opportunities) {
+    if (isFormerSeller(opportunity.seller)) continue;
     counts.set(opportunity.seller, (counts.get(opportunity.seller) ?? 0) + 1);
   }
   return [...counts]
