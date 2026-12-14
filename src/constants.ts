@@ -82,14 +82,16 @@ export const LOSS_REASONS: LossReason[] = [
   "outro",
 ];
 
+// Progressão deliberada (não é a rampa padrão do Tailwind): aço/água frios no início do funil,
+// latão/sinalização nas etapas de decisão, resolução em verde-porto (ganhou) ou ferrugem (perdido).
 export const STAGE_COLORS: Record<FunnelStage, string> = {
-  Prospecção: "bg-sky-500",
-  "Lead Identificado": "bg-cyan-500",
-  "Contato Realizado": "bg-teal-500",
-  "Reunião Agendada": "bg-emerald-500",
-  "Diagnóstico / Qualificação": "bg-lime-600",
-  "Proposta Enviada": "bg-amber-500",
-  Negociação: "bg-orange-500",
-  "Fechado - Ganhou": "bg-green-600",
-  "Fechado - Perdido": "bg-rose-600",
+  Prospecção: "bg-[#5B7F98]",
+  "Lead Identificado": "bg-[#3E6E89]",
+  "Contato Realizado": "bg-[#2FA0A8]",
+  "Reunião Agendada": "bg-[#1F8F86]",
+  "Diagnóstico / Qualificação": "bg-[#2F9B6B]",
+  "Proposta Enviada": "bg-[#B9832F]",
+  Negociação: "bg-[#C2652F]",
+  "Fechado - Ganhou": "bg-harbor-500",
+  "Fechado - Perdido": "bg-rust-500",
 };

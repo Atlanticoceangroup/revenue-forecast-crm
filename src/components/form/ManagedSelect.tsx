@@ -47,7 +47,7 @@ export function ManagedSelect({
 
   return (
     <div className="block">
-      <span className="mb-1 block text-xs font-bold uppercase tracking-normal text-slate-500">{label}</span>
+      <span className="mb-1 block text-xs font-semibold text-ocean-500">{label}</span>
       <div
         className={`grid gap-2 ${
           onAdd && onDelete ? "sm:grid-cols-[1fr_auto_auto]" : onAdd || onDelete ? "sm:grid-cols-[1fr_auto]" : ""
@@ -57,7 +57,7 @@ export function ManagedSelect({
           name={name}
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none focus:border-slate-500 focus:bg-white"
+          className="h-10 w-full rounded-lg border border-ocean-100 bg-tide-50 px-3 text-sm outline-none transition focus:border-signal-400 focus:bg-white focus:ring-2 focus:ring-signal-100"
         >
           {currentOptions.map((option) => (
             <option key={option} value={option}>
@@ -69,7 +69,7 @@ export function ManagedSelect({
           <button
             type="button"
             onClick={() => setIsAdding((current) => !current)}
-            className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600"
+            className="rounded-lg border border-ocean-100 px-3 py-2 text-xs font-semibold text-ocean-600"
           >
             Adicionar
           </button>
@@ -78,7 +78,7 @@ export function ManagedSelect({
           <button
             type="button"
             onClick={() => setIsConfirmingDelete(true)}
-            className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-600"
+            className="rounded-lg border border-rust-500/30 px-3 py-2 text-xs font-semibold text-rust-500"
           >
             Excluir
           </button>
@@ -100,12 +100,12 @@ export function ManagedSelect({
             value={newValue}
             onChange={(event) => setNewValue(event.target.value)}
             placeholder={`Novo ${label.toLowerCase()}`}
-            className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-slate-500"
+            className="h-10 w-full rounded-lg border border-ocean-100 bg-white px-3 text-sm outline-none focus:border-signal-400"
           />
           <button
             type="button"
             onClick={handleAdd}
-            className="rounded-lg bg-slate-950 px-3 py-2 text-xs font-bold text-white"
+            className="rounded-lg bg-ocean-950 px-3 py-2 text-xs font-semibold text-white hover:bg-ocean-800"
           >
             Incluir
           </button>

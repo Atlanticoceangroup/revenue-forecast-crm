@@ -7,10 +7,10 @@ export function Select({
 }: React.SelectHTMLAttributes<HTMLSelectElement> & { label: string; options: string[] }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-bold uppercase tracking-normal text-slate-500">{label}</span>
+      <span className="mb-1 block text-xs font-semibold text-ocean-500">{label}</span>
       <select
         {...props}
-        className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none focus:border-slate-500 focus:bg-white"
+        className="h-10 w-full rounded-lg border border-ocean-100 bg-tide-50 px-3 text-sm outline-none transition focus:border-signal-400 focus:bg-white focus:ring-2 focus:ring-signal-100"
       >
         {options.map((option) => (
           <option key={option} value={option}>

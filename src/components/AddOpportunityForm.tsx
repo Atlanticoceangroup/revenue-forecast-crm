@@ -215,18 +215,21 @@ export function AddOpportunityForm({
         ) : (
           <Field label="Vendedor" name="seller" value={currentUser.sellerName} readOnly />
         )}
-        <fieldset className="rounded-lg border border-cyan-100 bg-cyan-50/40 p-4 sm:col-span-2" disabled={isSubmitting}>
-          <legend className="px-1 text-sm font-bold text-slate-800">Valores da cotação</legend>
-          <p className="mb-3 text-xs text-slate-600">
+        <fieldset
+          className="rounded-xl border border-signal-100 bg-signal-50/50 p-4 sm:col-span-2"
+          disabled={isSubmitting}
+        >
+          <legend className="px-1 text-sm font-semibold text-ocean-800">Valores da cotação</legend>
+          <p className="mb-3 text-xs text-ocean-600">
             Informe agora ou atualize depois. A receita da Atlantic é o fee. Bruto e fee usam a mesma moeda.
           </p>
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="block">
-              <span className="mb-1 block text-xs font-bold text-slate-500">Moeda</span>
+              <span className="mb-1 block text-xs font-semibold text-ocean-500">Moeda</span>
               <select
                 value={currency}
                 onChange={(event) => setCurrency(event.target.value as Currency)}
-                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm focus-visible:outline-cyan-600"
+                className="h-10 w-full rounded-lg border border-ocean-100 bg-white px-2 text-sm focus-visible:outline-signal-500"
               >
                 {CURRENCIES.map((item) => (
                   <option key={item.code} value={item.code}>
@@ -254,13 +257,15 @@ export function AddOpportunityForm({
               aria-describedby="quotation-values-help"
             />
           </div>
-          <p id="quotation-values-help" className="mt-3 text-xs text-slate-600">
+          <p id="quotation-values-help" className="mt-3 text-xs text-ocean-600">
             Use vírgula para centavos. Fee em branco = não informado; 0,00 = fee zero confirmado. Trocar a moeda não
             converte os valores.
           </p>
-          <p className="mt-2 text-sm font-semibold text-cyan-800">Receita Atlantic: {feePreview(feeInput, currency)}</p>
+          <p className="mt-2 font-display text-sm font-semibold text-signal-700">
+            Receita Atlantic: {feePreview(feeInput, currency)}
+          </p>
           {financialError && (
-            <p role="alert" className="mt-2 text-sm font-semibold text-red-700">
+            <p role="alert" className="mt-2 text-sm font-semibold text-rust-500">
               {financialError}
             </p>
           )}
@@ -327,17 +332,17 @@ export function AddOpportunityForm({
         )}
       </div>
       <label className="block">
-        <span className="mb-1 block text-xs font-bold uppercase tracking-normal text-slate-500">Próximo passo</span>
+        <span className="mb-1 block text-xs font-semibold text-ocean-500">Próximo passo</span>
         <textarea
           name="nextStep"
           defaultValue={initial?.nextStep ?? "Definir próxima ação comercial"}
           rows={3}
           required={!isClosed}
-          className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:bg-white"
+          className="w-full rounded-lg border border-ocean-100 bg-tide-50 px-3 py-2 text-sm outline-none transition focus:border-signal-400 focus:bg-white focus:ring-2 focus:ring-signal-100"
         />
       </label>
       {formError && (
-        <p role="alert" className="text-sm font-semibold text-red-700">
+        <p role="alert" className="text-sm font-semibold text-rust-500">
           {formError}
         </p>
       )}
@@ -346,14 +351,14 @@ export function AddOpportunityForm({
           type="button"
           onClick={onCancel}
           disabled={isSubmitting}
-          className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg border border-ocean-100 px-4 py-2 text-sm font-semibold text-ocean-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={isSubmitting}
-          className="inline-flex min-w-28 items-center justify-center gap-2 rounded-lg bg-slate-950 px-4 py-2 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-60"
+          className="inline-flex min-w-28 items-center justify-center gap-2 rounded-lg bg-ocean-950 px-4 py-2 text-sm font-semibold text-white hover:bg-ocean-800 disabled:cursor-wait disabled:opacity-60"
         >
           <Save size={16} />
           {isSubmitting ? "Salvando..." : "Salvar"}
