@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { DEFAULT_BUSINESS_UNIT, DEFAULT_SERVICES_BY_SEGMENT, LOSS_REASONS } from "./constants";
+import { DEFAULT_BUSINESS_UNIT, DEFAULT_SERVICES_BY_SEGMENT } from "./constants";
 import { DashboardMetrics } from "./components/DashboardMetrics";
 import { FiltersBar } from "./components/FiltersBar";
 import { PeriodReport } from "./components/PeriodReport";
@@ -28,6 +28,7 @@ import type { BusinessUnit, ClientDraft, ClientOption, CurrentUser, Filters, Fun
 import { todayIso } from "./utils/metrics";
 import { visibleOpportunitiesForUser } from "./utils/opportunityVisibility";
 import { opportunityLifecycle } from "./utils/opportunityLifecycle";
+import { reportToday } from "./utils/reportingPeriod";
 
 function App() {
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
@@ -41,11 +42,12 @@ function App() {
   });
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [selectedBusinessUnit, setSelectedBusinessUnit] = useState<BusinessUnit>(DEFAULT_BUSINESS_UNIT);
-  const [selectedMonth, setSelectedMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [selectedMonth, setSelectedMonth] = useState(() => reportToday().slice(0, 7));
   const [isLoading, setIsLoading] = useState(true);
   const [filters, setFilters] = useState<Filters>({ seller: "", stage: "", segment: "", service: "", search: "" });
   const [selected, setSelected] = useState<Opportunity | null>(null);
   const [modalMode, setModalMode] = useState<"view" | "edit" | "create">("view");
+  const [initialEditStage, setInitialEditStage] = useState<FunnelStage>();
   const [showOfflineFallbackWarning, setShowOfflineFallbackWarning] = useState(false);
 
   useEffect(() => {
@@ -143,6 +145,10 @@ function App() {
     setFilters((current) => ({ ...current, segment: "", service: "" }));
   }
 
+  function handleMonthChange(month: string) {
+    if (month) setSelectedMonth(month);
+  }
+
   function canEditOpportunity(opportunity: Opportunity) {
     if (!currentUser) return false;
     const canAccessBusinessUnit = currentUser.allowedBusinessUnits.includes(opportunity.businessUnit);
@@ -157,14 +163,18 @@ function App() {
       return;
     }
 
-    const lossReason = stage === "Fechado - Perdido" ? requestLossReason(sourceOpportunity.lossReason) : undefined;
-    if (stage === "Fechado - Perdido" && !lossReason) return;
+    if (stage === "Fechado - Perdido") {
+      setSelected(sourceOpportunity);
+      setInitialEditStage(stage);
+      setModalMode("edit");
+      return;
+    }
 
     const movedOpportunity: Opportunity = {
       ...sourceOpportunity,
       stage,
-      probability: stage === "Fechado - Ganhou" ? 100 : stage === "Fechado - Perdido" ? 0 : sourceOpportunity.probability,
-      lossReason: stage === "Fechado - Perdido" ? lossReason : undefined,
+      probability: stage === "Fechado - Ganhou" ? 100 : sourceOpportunity.probability,
+      lossReason: undefined,
       lastInteractionAt: todayIso(),
       ...opportunityLifecycle(sourceOpportunity, stage, sourceOpportunity.enteredAt),
     };
@@ -173,13 +183,7 @@ function App() {
     setOpportunities((current) =>
       current.map((opportunity) => (opportunity.id === id ? movedOpportunity : opportunity)),
     );
-    // A etapa já foi salva acima; uma falha só no registro de histórico não deve
-    // fazer a UI dizer que a mudança de etapa não foi confirmada.
-    try {
-      await recordStageMove(id, sourceOpportunity.stage, stage, currentUser);
-    } catch (error) {
-      console.warn("Não foi possível registrar o histórico da movimentação.", error);
-    }
+    await recordStageMove(id, sourceOpportunity.stage, stage, currentUser).catch(logHistoryError);
   }
 
   async function handleSave(opportunity: Opportunity) {
@@ -189,7 +193,8 @@ function App() {
     const savedOpportunity: Opportunity = {
       ...opportunity,
       createdAt: existing?.createdAt ?? opportunity.createdAt ?? (!existing ? new Date().toISOString() : undefined),
-      businessUnit: selectedBusinessUnit,
+      businessUnit: existing?.businessUnit ?? selectedBusinessUnit,
+      lastInteractionAt: initialEditStage && existing?.stage !== opportunity.stage ? todayIso() : opportunity.lastInteractionAt,
       seller:
         currentUser.role === "manager" || currentUser.role === "admin"
           ? opportunity.seller
@@ -202,7 +207,11 @@ function App() {
         ? current.map((item) => (item.id === savedOpportunity.id ? savedOpportunity : item))
         : [savedOpportunity, ...current];
     });
+    if (existing && existing.stage !== savedOpportunity.stage) {
+      await recordStageMove(savedOpportunity.id, existing.stage, savedOpportunity.stage, currentUser).catch(logHistoryError);
+    }
     setSelected(isCreating ? null : savedOpportunity);
+    setInitialEditStage(undefined);
     setModalMode("view");
   }
 
@@ -218,18 +227,8 @@ function App() {
 
   function openCreate() {
     setSelected(null);
+    setInitialEditStage(undefined);
     setModalMode("create");
-  }
-
-  function requestLossReason(currentReason?: Opportunity["lossReason"]) {
-    if (currentReason) return currentReason;
-    const options = LOSS_REASONS.map((reason, index) => `${index + 1}. ${reason}`).join("\n");
-    const answer = window.prompt(`Informe o motivo da perda:\n${options}`);
-    if (!answer) return undefined;
-    const selectedByNumber = LOSS_REASONS[Number(answer.trim()) - 1];
-    if (selectedByNumber) return selectedByNumber;
-    const selectedByText = LOSS_REASONS.find((reason) => reason.toLowerCase() === answer.trim().toLowerCase());
-    return selectedByText ?? "outro";
   }
 
   if (isLoading) {
@@ -276,7 +275,7 @@ function App() {
       <DashboardMetrics
         opportunities={visibleOpportunities}
         selectedMonth={selectedMonth}
-        onMonthChange={setSelectedMonth}
+        onMonthChange={handleMonthChange}
       />
       <FiltersBar
         filters={filters}
@@ -295,10 +294,14 @@ function App() {
         key={JSON.stringify([selectedBusinessUnit, selectedMonth, filters])}
         opportunities={boardOpportunities}
         selectedStage={filters.stage}
-          onOpen={(opportunity) => {
-            setSelected(opportunity);
-            setModalMode("view");
-          }}
+        selectedMonth={selectedMonth}
+        onMonthChange={handleMonthChange}
+        hiddenClosedCount={filteredOpportunities.length - boardOpportunities.length}
+        onOpen={(opportunity) => {
+          setSelected(opportunity);
+          setInitialEditStage(undefined);
+          setModalMode("view");
+        }}
         onMove={handleMove}
       />
       <footer className="mx-auto max-w-[1800px] px-4 pb-8 text-xs text-slate-500 sm:px-6">
@@ -312,8 +315,10 @@ function App() {
         <OpportunityModal
           opportunity={selected}
           mode={modalMode}
+          initialStage={initialEditStage}
           onClose={() => {
             setSelected(null);
+            setInitialEditStage(undefined);
             setModalMode("view");
           }}
           onEdit={() => setModalMode("edit")}
@@ -330,6 +335,10 @@ function App() {
       )}
     </div>
   );
+}
+
+function logHistoryError(error: unknown) {
+  console.warn("Não foi possível registrar o histórico da movimentação.", error);
 }
 
 export default App;
