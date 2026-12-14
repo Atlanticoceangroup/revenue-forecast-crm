@@ -77,52 +77,52 @@ export function OpportunityModal({
     >
       <div className="mb-5 flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-normal text-slate-500">
+          <p className="text-xs font-semibold text-signal-600">
             {mode === "create" ? "Nova oportunidade" : opportunity?.stage}
           </p>
-          <h2 className="mt-1 text-2xl font-bold text-slate-950">
+          <h2 className="mt-1 font-display text-2xl font-semibold text-ocean-950">
             {mode === "create" ? "Adicionar oportunidade" : opportunity?.clientName}
           </h2>
         </div>
-        <button onClick={onClose} className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50">
+        <button onClick={onClose} className="rounded-lg border border-ocean-100 p-2 text-ocean-500 hover:bg-tide-50">
           <X size={20} />
         </button>
       </div>
 
       {mode === "view" && opportunity ? (
         <div className="space-y-5">
-          <div className="rounded-lg bg-slate-950 p-4 text-white">
-            <p className="text-sm text-white/70">{opportunity.opportunityName}</p>
+          <div className="rounded-xl bg-ocean-950 p-4 text-white">
+            <p className="text-sm text-ocean-200">{opportunity.opportunityName}</p>
             <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
               <div>
-                <p className="text-xs text-white/70">Receita Atlantic (fee)</p>
-                <strong className="text-3xl">
+                <p className="text-xs text-ocean-200">Receita Atlantic (fee)</p>
+                <strong className="font-display text-3xl font-semibold tabular-nums">
                   {opportunityFee(opportunity) === null
                     ? "Não informado"
                     : formatMoney(opportunityFee(opportunity)!, opportunityCurrency(opportunity))}
                 </strong>
-                <p className="mt-2 text-sm text-white/80">
+                <p className="mt-2 text-sm text-ocean-200">
                   Bruto: {formatMoney(opportunity.value, opportunityCurrency(opportunity))}
                 </p>
               </div>
-              <span className="rounded-full bg-white/10 px-3 py-1 text-sm font-bold">
+              <span className="rounded-full bg-signal-500/20 px-3 py-1 text-sm font-semibold text-signal-200">
                 {opportunity.probability}% forecast
               </span>
             </div>
           </div>
-          <div className="rounded-lg border border-slate-200 p-4">
-            <p className="mb-3 text-xs font-bold uppercase tracking-normal text-slate-500">Movimentações registradas</p>
+          <div className="rounded-xl border border-ocean-100 p-4">
+            <p className="mb-3 text-xs font-semibold text-ocean-500">Movimentações registradas</p>
             <div className="space-y-2">
               {history.length ? (
                 history.map((item) => (
-                  <p key={item.id} className="text-sm text-slate-600">
-                    <span className="font-semibold text-slate-800">{item.changedByName}</span> moveu de{" "}
+                  <p key={item.id} className="text-sm text-ocean-600">
+                    <span className="font-semibold text-ocean-800">{item.changedByName}</span> moveu de{" "}
                     <span className="font-semibold">{item.fromStage || "sem etapa"}</span> para{" "}
                     <span className="font-semibold">{item.toStage}</span> em {formatDateTime(item.changedAt)}
                   </p>
                 ))
               ) : (
-                <p className="text-sm text-slate-400">Nenhuma movimentação registrada ainda.</p>
+                <p className="text-sm text-ocean-300">Nenhuma movimentação registrada ainda.</p>
               )}
             </div>
           </div>
@@ -150,18 +150,18 @@ export function OpportunityModal({
             {opportunity.lossReason ? <Info label="Motivo da perda" value={opportunity.lossReason} /> : null}
           </div>
           {!isClosed ? (
-            <div className="rounded-lg border border-slate-200 p-4">
-              <p className="text-xs font-bold uppercase tracking-normal text-slate-500">Próximo passo</p>
-              <p className="mt-2 text-sm text-slate-700">{opportunity.nextStep}</p>
+            <div className="rounded-xl border border-ocean-100 p-4">
+              <p className="text-xs font-semibold text-ocean-500">Próximo passo</p>
+              <p className="mt-2 text-sm text-ocean-700">{opportunity.nextStep}</p>
             </div>
           ) : null}
-          <div className="rounded-lg border border-slate-200 p-4">
-            <p className="mb-3 text-xs font-bold uppercase tracking-normal text-slate-500">Histórico do funil</p>
+          <div className="rounded-xl border border-ocean-100 p-4">
+            <p className="mb-3 text-xs font-semibold text-ocean-500">Histórico do funil</p>
             <div className="space-y-2">
               {Object.entries(opportunity.stageHistory).map(([stage, date]) => (
-                <p key={stage} className="flex items-center gap-2 text-sm text-slate-600">
+                <p key={stage} className="flex items-center gap-2 text-sm text-ocean-600">
                   <CalendarDays size={15} />
-                  <span className="font-semibold text-slate-800">{stage}</span>
+                  <span className="font-semibold text-ocean-800">{stage}</span>
                   <span>{formatDate(date ?? "")}</span>
                 </p>
               ))}
@@ -171,7 +171,7 @@ export function OpportunityModal({
             {canEdit ? (
               <button
                 onClick={onEdit}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-slate-950 px-4 py-3 text-sm font-semibold text-white"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-ocean-950 px-4 py-3 text-sm font-semibold text-white hover:bg-ocean-800"
               >
                 <Edit3 size={17} />
                 Editar oportunidade
@@ -180,7 +180,7 @@ export function OpportunityModal({
             {currentUser.role === "manager" || currentUser.role === "admin" ? (
               <button
                 onClick={() => onDelete(opportunity)}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-rust-500/30 bg-rust-50 px-4 py-3 text-sm font-semibold text-rust-500"
               >
                 <Trash2 size={17} />
                 Excluir oportunidade
@@ -213,9 +213,9 @@ function businessUnitLabel(value: BusinessUnit) {
 
 function Info({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-      <p className="text-xs font-bold uppercase tracking-normal text-slate-500">{label}</p>
-      <p className="mt-1 text-sm font-semibold text-slate-800">{value}</p>
+    <div className="rounded-lg border border-ocean-100 bg-tide-50 p-3">
+      <p className="text-xs font-semibold text-ocean-500">{label}</p>
+      <p className="mt-1 text-sm font-semibold text-ocean-800">{value}</p>
     </div>
   );
 }
