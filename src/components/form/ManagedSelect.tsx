@@ -47,7 +47,7 @@ export function ManagedSelect({
 
   return (
     <div className="block">
-      <span className="mb-1 block text-xs font-bold uppercase tracking-normal text-slate-500">{label}</span>
+      <span className="mb-1 block text-xs font-bold uppercase tracking-normal text-stone-500">{label}</span>
       <div
         className={`grid gap-2 ${
           onAdd && onDelete ? "sm:grid-cols-[1fr_auto_auto]" : onAdd || onDelete ? "sm:grid-cols-[1fr_auto]" : ""
@@ -57,7 +57,7 @@ export function ManagedSelect({
           name={name}
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none focus:border-slate-500 focus:bg-white"
+          className="h-10 w-full rounded-lg border border-stone-200 bg-stone-50 px-3 text-sm outline-none focus:border-stone-500 focus:bg-white"
         >
           {currentOptions.map((option) => (
             <option key={option} value={option}>
@@ -69,7 +69,7 @@ export function ManagedSelect({
           <button
             type="button"
             onClick={() => setIsAdding((current) => !current)}
-            className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600"
+            className="rounded-lg border border-stone-200 px-3 py-2 text-xs font-bold text-stone-600"
           >
             Adicionar
           </button>
@@ -100,12 +100,12 @@ export function ManagedSelect({
             value={newValue}
             onChange={(event) => setNewValue(event.target.value)}
             placeholder={`Novo ${label.toLowerCase()}`}
-            className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-slate-500"
+            className="h-10 w-full rounded-lg border border-stone-200 bg-white px-3 text-sm outline-none focus:border-stone-500"
           />
           <button
             type="button"
             onClick={handleAdd}
-            className="rounded-lg bg-slate-950 px-3 py-2 text-xs font-bold text-white"
+            className="rounded-lg bg-stone-950 px-3 py-2 text-xs font-bold text-white"
           >
             Incluir
           </button>

@@ -77,13 +77,13 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
 
   return (
     <section aria-labelledby="period-report-title" className="mx-auto max-w-[1800px] px-4 pt-5 sm:px-6">
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-soft sm:p-5">
+      <div className="rounded-xl border border-stone-200 bg-white p-4 shadow-soft sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 id="period-report-title" className="text-lg font-bold text-slate-950">
+            <h2 id="period-report-title" className="text-lg font-bold text-stone-950">
               Relatório por período
             </h2>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-stone-500">
               Criação, propostas e fechamentos por suas respectivas datas. Considera a base e os filtros de vendedor,
               etapa, segmento, serviço e busca acima.
             </p>
@@ -93,7 +93,7 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
               type="button"
               disabled={!ranges || exporting}
               onClick={() => void exportReport()}
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 disabled:opacity-50"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-stone-300 px-3 text-sm font-semibold text-stone-700 disabled:opacity-50"
             >
               <Download size={16} aria-hidden="true" />
               {exporting ? "Gerando..." : "Exportar este relatório"}
@@ -101,7 +101,7 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
           )}
         </div>
         <div className="mt-4 flex flex-wrap items-end gap-3">
-          <label className="text-xs font-semibold text-slate-600">
+          <label className="text-xs font-semibold text-stone-600">
             Período
             <select
               value={preset}
@@ -109,7 +109,7 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
                 setPreset(event.target.value as PeriodPreset);
                 setExportError("");
               }}
-              className="mt-1 block min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm"
+              className="mt-1 block min-h-10 rounded-lg border border-stone-300 bg-white px-3 text-sm"
             >
               <option value="thisWeek">Esta semana</option>
               <option value="lastWeek">Semana passada</option>
@@ -117,7 +117,7 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
               <option value="custom">Personalizado</option>
             </select>
           </label>
-          <label className="text-xs font-semibold text-slate-600">
+          <label className="text-xs font-semibold text-stone-600">
             De
             <input
               type="date"
@@ -127,10 +127,10 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
                 setPreset("custom");
                 setExportError("");
               }}
-              className="mt-1 block min-h-10 rounded-lg border border-slate-300 px-3 text-sm"
+              className="mt-1 block min-h-10 rounded-lg border border-stone-300 px-3 text-sm"
             />
           </label>
-          <label className="text-xs font-semibold text-slate-600">
+          <label className="text-xs font-semibold text-stone-600">
             Até
             <input
               type="date"
@@ -140,7 +140,7 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
                 setPreset("custom");
                 setExportError("");
               }}
-              className="mt-1 block min-h-10 rounded-lg border border-slate-300 px-3 text-sm"
+              className="mt-1 block min-h-10 rounded-lg border border-stone-300 px-3 text-sm"
             />
           </label>
         </div>
@@ -156,7 +156,7 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
         )}
         {report && ranges && (
           <>
-            <p className="mt-3 text-xs text-slate-500">
+            <p className="mt-3 text-xs text-stone-500">
               Atual: {rangeLabel(ranges.current)} · Comparação: {rangeLabel(ranges.previous)}. Esta semana e este mês
               vão até hoje; a comparação usa os mesmos dias da semana ou do mês anterior. No personalizado, usa os dias
               imediatamente anteriores de mesma duração. Fuso: São Paulo.
@@ -170,18 +170,18 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
                   ["lost", "Perdidas"],
                 ] as const
               ).map(([key, label]) => (
-                <div key={key} className="rounded-lg bg-slate-50 p-3">
-                  <h3 className="text-xs font-bold text-slate-600">{label}</h3>
-                  <p className="mt-2 text-2xl font-bold text-slate-950">{report.current.counts[key]}</p>
-                  <p className="mt-1 text-xs text-slate-500">
+                <div key={key} className="rounded-lg bg-stone-50 p-3">
+                  <h3 className="text-xs font-bold text-stone-600">{label}</h3>
+                  <p className="mt-2 text-2xl font-bold text-stone-950">{report.current.counts[key]}</p>
+                  <p className="mt-1 text-xs text-stone-500">
                     {comparisonLabel(report.current.counts[key], report.previous.counts[key])}
                   </p>
                 </div>
               ))}
-              <div className="rounded-lg bg-slate-50 p-3">
-                <h3 className="text-xs font-bold text-slate-600">Win rate dos fechamentos</h3>
-                <p className="mt-2 text-2xl font-bold text-slate-950">{Math.round(report.current.winRate * 100)}%</p>
-                <p className="mt-1 text-xs text-slate-500">
+              <div className="rounded-lg bg-stone-50 p-3">
+                <h3 className="text-xs font-bold text-stone-600">Win rate dos fechamentos</h3>
+                <p className="mt-2 text-2xl font-bold text-stone-950">{Math.round(report.current.winRate * 100)}%</p>
+                <p className="mt-1 text-xs text-stone-500">
                   {Math.round(report.previous.winRate * 100)}% antes ·{" "}
                   {signed(Math.round((report.current.winRate - report.previous.winRate) * 100))} p.p.
                 </p>
@@ -189,10 +189,10 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
             </div>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <caption className="mb-2 text-left font-bold text-slate-800">
+                <caption className="mb-2 text-left font-bold text-stone-800">
                   Valores por moeda — atual e anterior
                 </caption>
-                <thead className="border-b border-slate-200 text-xs text-slate-500">
+                <thead className="border-b border-stone-200 text-xs text-stone-500">
                   <tr>
                     <th scope="col" className="p-2">
                       Moeda
@@ -213,7 +213,7 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
                 </thead>
                 <tbody>
                   {report.byCurrency.map((group) => (
-                    <tr key={group.currency} className="border-b border-slate-100 align-top">
+                    <tr key={group.currency} className="border-b border-stone-100 align-top">
                       <th scope="row" className="p-2">
                         {group.currency}
                       </th>
@@ -227,10 +227,10 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
                       ).map(([key, missing]) => (
                         <td key={key} className="min-w-40 p-2">
                           <p className="font-semibold">{formatMoney(group.current[key], group.currency)}</p>
-                          <p className="mt-1 text-xs text-slate-500">
+                          <p className="mt-1 text-xs text-stone-500">
                             Antes: {formatMoney(group.previous[key], group.currency)}
                           </p>
-                          <p className="mt-1 text-xs text-slate-500">
+                          <p className="mt-1 text-xs text-stone-500">
                             Variação: {formatMoney(group.current[key] - group.previous[key], group.currency)}
                           </p>
                           {missing && (group.current[missing] > 0 || group.previous[missing] > 0) && (
@@ -244,7 +244,7 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
                   ))}
                   {!report.byCurrency.length && (
                     <tr>
-                      <td colSpan={5} className="p-3 text-slate-500">
+                      <td colSpan={5} className="p-3 text-stone-500">
                         Nenhuma atividade registrada nos dois períodos.
                       </td>
                     </tr>
@@ -252,12 +252,12 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
                 </tbody>
               </table>
             </div>
-            <details className="mt-4 rounded-lg border border-slate-200 p-3">
-              <summary className="cursor-pointer text-sm font-semibold text-slate-700">Evolução por semana</summary>
+            <details className="mt-4 rounded-lg border border-stone-200 p-3">
+              <summary className="cursor-pointer text-sm font-semibold text-stone-700">Evolução por semana</summary>
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <caption className="sr-only">Atividades por semana no período atual</caption>
-                  <thead className="text-xs text-slate-500">
+                  <thead className="text-xs text-stone-500">
                     <tr>
                       {["Semana", "Criadas", "Propostas", "Ganhas", "Perdidas"].map((label) => (
                         <th key={label} scope="col" className="p-2">
@@ -268,7 +268,7 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
                   </thead>
                   <tbody>
                     {report.weekly.map((week) => (
-                      <tr key={week.start} className="border-t border-slate-100">
+                      <tr key={week.start} className="border-t border-stone-100">
                         <th scope="row" className="whitespace-nowrap p-2 font-normal">
                           {rangeLabel(week)}
                         </th>
@@ -283,16 +283,16 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
                 </table>
               </div>
             </details>
-            <details className="mt-3 rounded-lg border border-slate-200 p-3">
-              <summary className="cursor-pointer text-sm font-semibold text-slate-700">
+            <details className="mt-3 rounded-lg border border-stone-200 p-3">
+              <summary className="cursor-pointer text-sm font-semibold text-stone-700">
                 Oportunidades que compõem o relatório
               </summary>
-              <label className="mt-3 block text-xs font-semibold text-slate-600">
+              <label className="mt-3 block text-xs font-semibold text-stone-600">
                 Detalhar por
                 <select
                   value={criterion}
                   onChange={(event) => setCriterion(event.target.value as ReportCriterion)}
-                  className="ml-2 min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                  className="ml-2 min-h-10 rounded-lg border border-stone-300 bg-white px-3 text-sm"
                 >
                   {Object.entries(REPORT_CRITERIA).map(([value, label]) => (
                     <option key={value} value={value}>
@@ -301,13 +301,13 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
                   ))}
                 </select>
               </label>
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-stone-500">
                 A aba de oportunidades na exportação usa este critério: {REPORT_CRITERIA[criterion]}.
               </p>
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <caption className="sr-only">Oportunidades por {REPORT_CRITERIA[criterion]}</caption>
-                  <thead className="text-xs text-slate-500">
+                  <thead className="text-xs text-stone-500">
                     <tr>
                       {["Data", "Cliente / oportunidade", "Vendedor", "Etapa atual", "Bruto", "Fee Atlantic"].map(
                         (label) => (
@@ -320,13 +320,13 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
                   </thead>
                   <tbody>
                     {details.slice((page - 1) * 10, page * 10).map((opportunity) => (
-                      <tr key={opportunity.id} className="border-t border-slate-100 align-top">
+                      <tr key={opportunity.id} className="border-t border-stone-100 align-top">
                         <td className="whitespace-nowrap p-2">
                           {shortDate(opportunityReportDate(opportunity, criterion)!)}
                         </td>
                         <td className="min-w-44 p-2">
                           <p className="font-semibold">{opportunity.clientName}</p>
-                          <p className="text-xs text-slate-500">{opportunity.opportunityName}</p>
+                          <p className="text-xs text-stone-500">{opportunity.opportunityName}</p>
                         </td>
                         <td className="p-2">{opportunity.seller}</td>
                         <td className="p-2">{opportunity.stage}</td>
@@ -342,7 +342,7 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
                     ))}
                     {!details.length && (
                       <tr>
-                        <td colSpan={6} className="p-3 text-slate-500">
+                        <td colSpan={6} className="p-3 text-stone-500">
                           Nenhuma oportunidade com essa data no período.
                         </td>
                       </tr>
@@ -353,7 +353,7 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
               {details.length > 0 && (
                 <nav
                   aria-label="Paginação do relatório"
-                  className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600"
+                  className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600"
                 >
                   <p>
                     {details.length} oportunidades · Página {page} de {pageCount}
@@ -379,7 +379,7 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
                 </nav>
               )}
             </details>
-            <div className="mt-3 space-y-1 text-xs text-slate-500">
+            <div className="mt-3 space-y-1 text-xs text-stone-500">
               <p>
                 Propostas: primeira entrada registrada em “Proposta Enviada”, uma vez por oportunidade. Ganhos e perdas:
                 situação e data de fechamento atuais. Valores: cotação atual, sem reconstrução de preços históricos.

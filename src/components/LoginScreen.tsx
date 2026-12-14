@@ -1,4 +1,3 @@
-import { LogIn } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
 
@@ -26,35 +25,34 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#eef3f8] px-4">
+    <main className="flex min-h-screen items-center justify-center bg-stone-100 px-4">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-soft"
+        className="w-full max-w-md rounded-lg border border-stone-200 bg-white p-6 shadow-soft"
       >
-        <div className="mb-6">
-          <p className="text-xs font-bold uppercase tracking-normal text-cyan-700">Revenue Forecast CRM</p>
-          <h1 className="mt-2 text-2xl font-bold text-slate-950">Acesse sua operação comercial</h1>
-          <p className="mt-2 text-sm text-slate-500">
+        <div className="mb-6 border-b border-stone-100 pb-5">
+          <h1 className="text-2xl font-bold text-stone-900">Revenue Forecast CRM</h1>
+          <p className="mt-2 text-sm text-stone-500">
             Gestores visualizam todo o funil. Vendedores acessam suas próprias oportunidades.
           </p>
         </div>
         <label className="block">
-          <span className="mb-1 block text-xs font-bold uppercase tracking-normal text-slate-500">E-mail</span>
+          <span className="mb-1 block text-xs font-bold uppercase tracking-normal text-stone-500">E-mail</span>
           <input
             type="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none focus:border-slate-500 focus:bg-white"
+            className="h-11 w-full rounded-lg border border-stone-200 bg-stone-50 px-3 text-sm outline-none focus:border-teal-700 focus:bg-white"
             required
           />
         </label>
         <label className="mt-3 block">
-          <span className="mb-1 block text-xs font-bold uppercase tracking-normal text-slate-500">Senha</span>
+          <span className="mb-1 block text-xs font-bold uppercase tracking-normal text-stone-500">Senha</span>
           <input
             type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            className="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none focus:border-slate-500 focus:bg-white"
+            className="h-11 w-full rounded-lg border border-stone-200 bg-stone-50 px-3 text-sm outline-none focus:border-teal-700 focus:bg-white"
             required
           />
         </label>
@@ -66,9 +64,8 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white disabled:opacity-60"
+          className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-lg bg-stone-900 px-4 text-sm font-semibold text-white transition hover:bg-stone-800 disabled:opacity-60"
         >
-          <LogIn size={17} />
           {isSubmitting ? "Entrando..." : "Entrar"}
         </button>
       </form>

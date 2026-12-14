@@ -28,7 +28,7 @@ export function Modal({ onClose, children, panelClassName, overlayClassName, rol
 
   return (
     <div
-      className={overlayClassName ?? "fixed inset-0 z-50 flex justify-end bg-slate-950/40"}
+      className={overlayClassName ?? "fixed inset-0 z-50 flex justify-end bg-stone-950/40"}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
