@@ -1,3 +1,4 @@
+import { crmDisplayName } from "../utils/crmDisplayName";
 import { CalendarDays, Edit3, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BUSINESS_UNITS } from "../constants";
@@ -116,7 +117,7 @@ export function OpportunityModal({
               {history.length ? (
                 history.map((item) => (
                   <p key={item.id} className="text-sm text-stone-600">
-                    <span className="font-semibold text-stone-800">{item.changedByName}</span> moveu de{" "}
+                    <span className="font-semibold text-stone-800">{crmDisplayName(item.changedByName)}</span> moveu de{" "}
                     <span className="font-semibold">{item.fromStage || "sem etapa"}</span> para{" "}
                     <span className="font-semibold">{item.toStage}</span> em {formatDateTime(item.changedAt)}
                   </p>
@@ -127,7 +128,7 @@ export function OpportunityModal({
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Info label="Vendedor" value={opportunity.seller} />
+            <Info label="Vendedor" value={crmDisplayName(opportunity.seller)} />
             <Info label="Base operacional" value={businessUnitLabel(opportunity.businessUnit)} />
             <Info label="Segmento" value={opportunity.segment} />
             <Info label="Serviço" value={opportunity.service} />

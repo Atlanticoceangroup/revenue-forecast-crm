@@ -1,3 +1,4 @@
+import { crmDisplayName } from "../utils/crmDisplayName";
 import { Save } from "lucide-react";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
@@ -209,11 +210,12 @@ export function AddOpportunityForm({
             name="seller"
             defaultValue={initial?.seller ?? optionLists.sellers[0] ?? "Não informado"}
             options={optionLists.sellers}
+            optionLabel={crmDisplayName}
             onAdd={(value) => onAddOption("sellers", value)}
             onDelete={(value) => onDeleteOption("sellers", value)}
           />
         ) : (
-          <Field label="Vendedor" name="seller" value={currentUser.sellerName} readOnly />
+          <Field label="Vendedor" name="seller" value={crmDisplayName(currentUser.sellerName)} readOnly />
         )}
         <fieldset className="rounded-lg border border-teal-100 bg-teal-50/40 p-4 sm:col-span-2" disabled={isSubmitting}>
           <legend className="px-1 text-sm font-bold text-stone-800">Valores da cotação</legend>

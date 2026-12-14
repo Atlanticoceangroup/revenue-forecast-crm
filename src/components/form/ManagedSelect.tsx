@@ -6,6 +6,7 @@ export function ManagedSelect({
   name,
   defaultValue,
   options,
+  optionLabel,
   onAdd,
   onDelete,
   resetKey,
@@ -14,6 +15,7 @@ export function ManagedSelect({
   name: string;
   defaultValue: string;
   options: string[];
+  optionLabel?: (value: string) => string;
   onAdd?: (value: string) => Promise<void>;
   onDelete?: (value: string) => Promise<void>;
   resetKey?: string;
@@ -61,7 +63,7 @@ export function ManagedSelect({
         >
           {currentOptions.map((option) => (
             <option key={option} value={option}>
-              {option}
+              {optionLabel?.(option) ?? option}
             </option>
           ))}
         </select>
@@ -87,7 +89,7 @@ export function ManagedSelect({
       {isConfirmingDelete && (
         <ConfirmDialog
           title="Excluir item da lista"
-          message={`Excluir "${value}" da lista de ${label.toLowerCase()}? Os cards existentes não serão apagados.`}
+          message={`Excluir "${optionLabel?.(value) ?? value}" da lista de ${label.toLowerCase()}? Os cards existentes não serão apagados.`}
           confirmLabel="Excluir"
           danger
           onConfirm={handleConfirmDelete}

@@ -1,3 +1,4 @@
+import { crmDisplayName } from "../utils/crmDisplayName";
 import { FUNNEL_STAGES, OPEN_STAGES } from "../constants";
 import { useMemo } from "react";
 import type { Opportunity } from "../types";
@@ -160,7 +161,7 @@ export function DashboardMetrics({ opportunities, selectedMonth, onMonthChange }
           value: byCurrency.map(({ currency, metrics }) => {
             const leader = metrics.negotiationRanking[0];
             return leader
-              ? `${leader.seller} · ${formatMoney(leader.value, currency)}`
+              ? `${crmDisplayName(leader.seller)} · ${formatMoney(leader.value, currency)}`
               : `${currency}: sem negociações`;
           }),
           accent: "neutral",
@@ -168,7 +169,7 @@ export function DashboardMetrics({ opportunities, selectedMonth, onMonthChange }
         },
         {
           label: "Ranking ganhos",
-          value: bestCloser ? bestCloser.seller : "Sem ganhos",
+          value: bestCloser ? crmDisplayName(bestCloser.seller) : "Sem ganhos",
           accent: "positive",
           detail: bestCloser ? `${bestCloser.count} oportunidades` : "Sem ganhos",
         },
@@ -281,7 +282,7 @@ export function DashboardMetrics({ opportunities, selectedMonth, onMonthChange }
           <MiniMetric label="Win rate mensal" value={percent(monthly.winRate)} tone="text-lime-700" />
           <MiniMetric
             label="Top vendedor do mês por ganhos"
-            value={monthly.sellerRanking[0]?.seller ?? "Sem ganhos"}
+            value={monthly.sellerRanking[0] ? crmDisplayName(monthly.sellerRanking[0].seller) : "Sem ganhos"}
             tone="text-stone-800"
           />
         </div>
@@ -328,7 +329,7 @@ function Ranking({ title, data }: { title: string; data: Array<[string, string]>
           data.map(([seller, value], index) => (
             <div key={seller} className="flex items-center justify-between gap-3 text-sm">
               <span className="min-w-0 break-words font-semibold text-stone-700">
-                {index + 1}. {seller}
+                {index + 1}. {crmDisplayName(seller)}
               </span>
               <span className="min-w-0 whitespace-pre-line break-words text-right text-stone-500">{value}</span>
             </div>

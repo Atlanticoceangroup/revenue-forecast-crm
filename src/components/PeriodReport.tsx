@@ -1,3 +1,4 @@
+import { crmDisplayName } from "../utils/crmDisplayName";
 import { useMemo, useRef, useState } from "react";
 import { Download } from "lucide-react";
 import type { BusinessUnit, Opportunity } from "../types";
@@ -328,7 +329,7 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
                           <p className="font-semibold">{opportunity.clientName}</p>
                           <p className="text-xs text-stone-500">{opportunity.opportunityName}</p>
                         </td>
-                        <td className="p-2">{opportunity.seller}</td>
+                        <td className="p-2">{crmDisplayName(opportunity.seller)}</td>
                         <td className="p-2">{opportunity.stage}</td>
                         <td className="whitespace-nowrap p-2">
                           {formatMoney(opportunity.value, opportunityCurrency(opportunity))}
