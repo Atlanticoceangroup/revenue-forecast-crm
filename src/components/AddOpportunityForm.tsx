@@ -2,10 +2,38 @@ import { Save } from "lucide-react";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { BUSINESS_UNIT_SEGMENTS, BUSINESS_UNITS, FUNNEL_STAGES, LOSS_REASONS } from "../constants";
-import type { BusinessUnit, ClientDraft, ClientOption, CurrentUser, Currency, FunnelStage, LeadSource, LeadTemperature, LossReason, OfficialSalesSegment, Opportunity, OptionLists, PredictableRevenueLeadType, Priority, SalesSegment } from "../types";
+import type {
+  BusinessUnit,
+  ClientDraft,
+  ClientOption,
+  CurrentUser,
+  Currency,
+  FunnelStage,
+  LeadSource,
+  LeadTemperature,
+  LossReason,
+  OfficialSalesSegment,
+  Opportunity,
+  OptionLists,
+  PredictableRevenueLeadType,
+  Priority,
+  SalesSegment,
+} from "../types";
 import { todayIso } from "../utils/metrics";
-import { CURRENCIES, formatMoney, moneyInput, opportunityCurrency, parseMoney, validateQuotation } from "../utils/money";
+import {
+  CURRENCIES,
+  formatMoney,
+  moneyInput,
+  opportunityCurrency,
+  parseMoney,
+  validateQuotation,
+} from "../utils/money";
 import { opportunityLifecycle } from "../utils/opportunityLifecycle";
+import { Field } from "./form/Field";
+import { Select } from "./form/Select";
+import { ClientSelect } from "./form/ClientSelect";
+import { ManagedSelect } from "./form/ManagedSelect";
+import { findClientIdByName } from "../utils/clients";
 
 interface AddOpportunityFormProps {
   initial?: Opportunity | null;
@@ -40,7 +68,8 @@ export function AddOpportunityForm({
   defaultCurrency = "BRL",
 }: AddOpportunityFormProps) {
   const isManager = currentUser.role === "manager" || currentUser.role === "admin";
-  const selectedBusinessUnitLabel = BUSINESS_UNITS.find((unit) => unit.id === selectedBusinessUnit)?.label ?? selectedBusinessUnit;
+  const selectedBusinessUnitLabel =
+    BUSINESS_UNITS.find((unit) => unit.id === selectedBusinessUnit)?.label ?? selectedBusinessUnit;
   const availableSegments = BUSINESS_UNIT_SEGMENTS[selectedBusinessUnit];
   const [selectedSegment, setSelectedSegment] = useState<OfficialSalesSegment>(
     normalizeSegmentForBusinessUnit(initial?.segment, selectedBusinessUnit) ?? availableSegments[0],
@@ -123,7 +152,7 @@ export function AddOpportunityForm({
       stage,
       priority: data.get("priority") as Priority,
       temperature: data.get("temperature") as LeadTemperature,
-      lossReason: stage === "Fechado - Perdido" ? lossReason ?? undefined : undefined,
+      lossReason: stage === "Fechado - Perdido" ? (lossReason ?? undefined) : undefined,
       ...opportunityLifecycle(initial ?? null, stage, enteredAt),
     };
     isSubmittingRef.current = true;
@@ -144,7 +173,12 @@ export function AddOpportunityForm({
         <Field label="Base operacional" name="businessUnitLabel" value={selectedBusinessUnitLabel} readOnly />
         <ClientSelect
           name="clientId"
-          defaultValue={initial?.clientId ?? findClientIdByName(optionLists.clientOptions, initial?.clientName) ?? optionLists.clientOptions[0]?.id ?? ""}
+          defaultValue={
+            initial?.clientId ??
+            findClientIdByName(optionLists.clientOptions, initial?.clientName) ??
+            optionLists.clientOptions[0]?.id ??
+            ""
+          }
           options={optionLists.clientOptions}
           onAddClient={onAddClient}
         />
@@ -161,8 +195,8 @@ export function AddOpportunityForm({
           name="service"
           defaultValue={
             initial?.segment === selectedSegment
-              ? initial?.service ?? segmentServices[0] ?? "Não informado"
-              : segmentServices[0] ?? "Não informado"
+              ? (initial?.service ?? segmentServices[0] ?? "Não informado")
+              : (segmentServices[0] ?? "Não informado")
           }
           options={segmentServices}
           resetKey={selectedSegment}
@@ -183,25 +217,81 @@ export function AddOpportunityForm({
         )}
         <fieldset className="rounded-lg border border-cyan-100 bg-cyan-50/40 p-4 sm:col-span-2" disabled={isSubmitting}>
           <legend className="px-1 text-sm font-bold text-slate-800">Valores da cotação</legend>
-          <p className="mb-3 text-xs text-slate-600">Informe agora ou atualize depois. A receita da Atlantic é o fee. Bruto e fee usam a mesma moeda.</p>
+          <p className="mb-3 text-xs text-slate-600">
+            Informe agora ou atualize depois. A receita da Atlantic é o fee. Bruto e fee usam a mesma moeda.
+          </p>
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="block">
               <span className="mb-1 block text-xs font-bold text-slate-500">Moeda</span>
-              <select value={currency} onChange={(event) => setCurrency(event.target.value as Currency)} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm focus-visible:outline-cyan-600">
-                {CURRENCIES.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}
+              <select
+                value={currency}
+                onChange={(event) => setCurrency(event.target.value as Currency)}
+                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm focus-visible:outline-cyan-600"
+              >
+                {CURRENCIES.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.label}
+                  </option>
+                ))}
               </select>
             </label>
-            <Field label={`Valor bruto (${currency})`} name="value" inputMode="decimal" placeholder="2.349,00" value={grossInput} onChange={(event) => setGrossInput(event.target.value)} aria-describedby="quotation-values-help" />
-            <Field label={`Fee Atlantic (${currency})`} name="fee" inputMode="decimal" placeholder="190,00" value={feeInput} onChange={(event) => setFeeInput(event.target.value)} aria-describedby="quotation-values-help" />
+            <Field
+              label={`Valor bruto (${currency})`}
+              name="value"
+              inputMode="decimal"
+              placeholder="2.349,00"
+              value={grossInput}
+              onChange={(event) => setGrossInput(event.target.value)}
+              aria-describedby="quotation-values-help"
+            />
+            <Field
+              label={`Fee Atlantic (${currency})`}
+              name="fee"
+              inputMode="decimal"
+              placeholder="190,00"
+              value={feeInput}
+              onChange={(event) => setFeeInput(event.target.value)}
+              aria-describedby="quotation-values-help"
+            />
           </div>
-          <p id="quotation-values-help" className="mt-3 text-xs text-slate-600">Use vírgula para centavos. Fee em branco = não informado; 0,00 = fee zero confirmado. Trocar a moeda não converte os valores.</p>
+          <p id="quotation-values-help" className="mt-3 text-xs text-slate-600">
+            Use vírgula para centavos. Fee em branco = não informado; 0,00 = fee zero confirmado. Trocar a moeda não
+            converte os valores.
+          </p>
           <p className="mt-2 text-sm font-semibold text-cyan-800">Receita Atlantic: {feePreview(feeInput, currency)}</p>
-          {financialError && <p role="alert" className="mt-2 text-sm font-semibold text-red-700">{financialError}</p>}
+          {financialError && (
+            <p role="alert" className="mt-2 text-sm font-semibold text-red-700">
+              {financialError}
+            </p>
+          )}
         </fieldset>
-        <Field label="Entrada no funil" name="enteredAt" type="date" defaultValue={initial?.enteredAt ?? todayIso()} required />
-        <Field label="Última interação" name="lastInteractionAt" type="date" defaultValue={initial?.lastInteractionAt ?? todayIso()} required />
-        <Field label="Data da próxima ação" name="nextActionDate" type="date" defaultValue={initial?.nextActionDate ?? todayIso()} />
-        <Select label="Etapa" name="stage" value={stage} onChange={(event) => setStage(event.target.value as FunnelStage)} options={FUNNEL_STAGES} />
+        <Field
+          label="Entrada no funil"
+          name="enteredAt"
+          type="date"
+          defaultValue={initial?.enteredAt ?? todayIso()}
+          required
+        />
+        <Field
+          label="Última interação"
+          name="lastInteractionAt"
+          type="date"
+          defaultValue={initial?.lastInteractionAt ?? todayIso()}
+          required
+        />
+        <Field
+          label="Data da próxima ação"
+          name="nextActionDate"
+          type="date"
+          defaultValue={initial?.nextActionDate ?? todayIso()}
+        />
+        <Select
+          label="Etapa"
+          name="stage"
+          value={stage}
+          onChange={(event) => setStage(event.target.value as FunnelStage)}
+          options={FUNNEL_STAGES}
+        />
         <Field
           label="Probabilidade (%)"
           name="probability"
@@ -214,11 +304,26 @@ export function AddOpportunityForm({
           required
         />
         <Select label="Origem" name="source" defaultValue={initial?.source ?? "outbound"} options={sources} />
-        <Select label="Tipo Receita Previsível" name="leadType" defaultValue={initial?.leadType ?? "Spears"} options={leadTypes} />
+        <Select
+          label="Tipo Receita Previsível"
+          name="leadType"
+          defaultValue={initial?.leadType ?? "Spears"}
+          options={leadTypes}
+        />
         <Select label="Prioridade" name="priority" defaultValue={initial?.priority ?? "média"} options={priorities} />
-        <Select label="Temperatura" name="temperature" defaultValue={initial?.temperature ?? "morno"} options={temperatures} />
+        <Select
+          label="Temperatura"
+          name="temperature"
+          defaultValue={initial?.temperature ?? "morno"}
+          options={temperatures}
+        />
         {stage === "Fechado - Perdido" && (
-          <Select label="Motivo da perda" name="lossReason" defaultValue={initial?.lossReason ?? ""} options={["", ...LOSS_REASONS]} />
+          <Select
+            label="Motivo da perda"
+            name="lossReason"
+            defaultValue={initial?.lossReason ?? ""}
+            options={["", ...LOSS_REASONS]}
+          />
         )}
       </div>
       <label className="block">
@@ -231,7 +336,11 @@ export function AddOpportunityForm({
           className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:bg-white"
         />
       </label>
-      {formError && <p role="alert" className="text-sm font-semibold text-red-700">{formError}</p>}
+      {formError && (
+        <p role="alert" className="text-sm font-semibold text-red-700">
+          {formError}
+        </p>
+      )}
       <div className="flex justify-end gap-3">
         <button
           type="button"
@@ -254,18 +363,6 @@ export function AddOpportunityForm({
   );
 }
 
-function Field({ label, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { label: string; name: string }) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-xs font-bold uppercase tracking-normal text-slate-500">{label}</span>
-      <input
-        {...props}
-        className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none focus:border-slate-500 focus:bg-white"
-      />
-    </label>
-  );
-}
-
 function feePreview(input: string, currency: Currency) {
   try {
     const fee = parseMoney(input);
@@ -273,143 +370,6 @@ function feePreview(input: string, currency: Currency) {
   } catch {
     return "Confira o valor digitado";
   }
-}
-
-function Select({ label, options, ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & { label: string; options: string[] }) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-xs font-bold uppercase tracking-normal text-slate-500">{label}</span>
-      <select
-        {...props}
-        className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none focus:border-slate-500 focus:bg-white"
-      >
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-function ClientSelect({
-  name,
-  defaultValue,
-  options,
-  onAddClient,
-}: {
-  name: string;
-  defaultValue: string;
-  options: ClientOption[];
-  onAddClient: (client: ClientDraft) => Promise<ClientOption>;
-}) {
-  const [value, setValue] = useState(defaultValue);
-  const [isAdding, setIsAdding] = useState(false);
-  const [draft, setDraft] = useState<ClientDraft>({
-    legalName: "",
-    tradeName: "",
-    taxId: "",
-    focalPoint: "",
-    companyPhone: "",
-    contactEmail: "",
-    address: "",
-    postalCode: "",
-    city: "",
-    state: "",
-    country: "Brasil",
-    notes: "",
-  });
-  const selectedClient = options.find((option) => option.id === value);
-  const currentOptions = selectedClient || !value ? options : [{ id: value, displayName: value, legalName: value }, ...options];
-
-  async function handleAddClient() {
-    if (!draft.legalName.trim() || !draft.focalPoint.trim() || !draft.companyPhone.trim() || !draft.contactEmail.trim()) {
-      window.alert("Preencha razão social, ponto focal, telefone e e-mail do cliente.");
-      return;
-    }
-    const createdClient = await onAddClient(draft);
-    setValue(createdClient.id);
-    setDraft({
-      legalName: "",
-      tradeName: "",
-      taxId: "",
-      focalPoint: "",
-      companyPhone: "",
-      contactEmail: "",
-      address: "",
-      postalCode: "",
-      city: "",
-      state: "",
-      country: "Brasil",
-      notes: "",
-    });
-    setIsAdding(false);
-  }
-
-  return (
-    <div className="block sm:col-span-2">
-      <span className="mb-1 block text-xs font-bold uppercase tracking-normal text-slate-500">Cliente</span>
-      <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-        <select
-          name={name}
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-          className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none focus:border-slate-500 focus:bg-white"
-        >
-          {currentOptions.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.displayName}
-            </option>
-          ))}
-        </select>
-        <input type="hidden" name="clientName" value={selectedClient?.displayName ?? value} />
-        <button
-          type="button"
-          onClick={() => setIsAdding((current) => !current)}
-          className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600"
-        >
-          Cadastrar cliente
-        </button>
-      </div>
-      {isAdding ? (
-        <div className="mt-3 grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
-          <ClientField label="Razão social" value={draft.legalName} required onChange={(legalName) => setDraft({ ...draft, legalName })} />
-          <ClientField label="Nome fantasia" value={draft.tradeName ?? ""} onChange={(tradeName) => setDraft({ ...draft, tradeName })} />
-          <ClientField label="CNPJ" value={draft.taxId ?? ""} onChange={(taxId) => setDraft({ ...draft, taxId })} />
-          <ClientField label="Ponto focal" value={draft.focalPoint} required onChange={(focalPoint) => setDraft({ ...draft, focalPoint })} />
-          <ClientField label="Telefone" value={draft.companyPhone} required onChange={(companyPhone) => setDraft({ ...draft, companyPhone })} />
-          <ClientField label="E-mail" value={draft.contactEmail} required type="email" onChange={(contactEmail) => setDraft({ ...draft, contactEmail })} />
-          <ClientField label="Endereço" value={draft.address ?? ""} onChange={(address) => setDraft({ ...draft, address })} />
-          <ClientField label="CEP" value={draft.postalCode ?? ""} onChange={(postalCode) => setDraft({ ...draft, postalCode })} />
-          <ClientField label="Cidade" value={draft.city ?? ""} onChange={(city) => setDraft({ ...draft, city })} />
-          <ClientField label="Estado" value={draft.state ?? ""} onChange={(state) => setDraft({ ...draft, state })} />
-          <ClientField label="País" value={draft.country ?? "Brasil"} onChange={(country) => setDraft({ ...draft, country })} />
-          <ClientField label="Observações" value={draft.notes ?? ""} onChange={(notes) => setDraft({ ...draft, notes })} />
-          <div className="flex justify-end gap-2 sm:col-span-2">
-            <button
-              type="button"
-              onClick={() => setIsAdding(false)}
-              className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600"
-            >
-              Cancelar cadastro
-            </button>
-            <button
-              type="button"
-              onClick={handleAddClient}
-              className="rounded-lg bg-slate-950 px-3 py-2 text-xs font-bold text-white"
-            >
-              Incluir cliente
-            </button>
-          </div>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function findClientIdByName(options: ClientOption[], clientName?: string) {
-  return options.find((option) => option.displayName === clientName || option.legalName === clientName)?.id;
 }
 
 function normalizeOfficialSegment(segment?: SalesSegment): OfficialSalesSegment | undefined {
@@ -423,144 +383,11 @@ function normalizeOfficialSegment(segment?: SalesSegment): OfficialSalesSegment 
   return "Projetos";
 }
 
-function normalizeSegmentForBusinessUnit(segment: SalesSegment | undefined, businessUnit: BusinessUnit): OfficialSalesSegment | undefined {
+function normalizeSegmentForBusinessUnit(
+  segment: SalesSegment | undefined,
+  businessUnit: BusinessUnit,
+): OfficialSalesSegment | undefined {
   const normalized = normalizeOfficialSegment(segment);
   if (!normalized) return undefined;
   return BUSINESS_UNIT_SEGMENTS[businessUnit].includes(normalized) ? normalized : undefined;
-}
-
-function ClientField({
-  label,
-  value,
-  onChange,
-  required,
-  type = "text",
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  required?: boolean;
-  type?: string;
-}) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-xs font-bold uppercase tracking-normal text-slate-500">
-        {label}
-        {required ? " *" : ""}
-      </span>
-      <input
-        type={type}
-        value={value}
-        required={required}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-slate-500"
-      />
-    </label>
-  );
-}
-
-function ManagedSelect({
-  label,
-  name,
-  defaultValue,
-  options,
-  onAdd,
-  onDelete,
-  resetKey,
-}: {
-  label: string;
-  name: string;
-  defaultValue: string;
-  options: string[];
-  onAdd?: (value: string) => Promise<void>;
-  onDelete?: (value: string) => Promise<void>;
-  resetKey?: string;
-}) {
-  const [value, setValue] = useState(defaultValue);
-  const [newValue, setNewValue] = useState("");
-  const [isAdding, setIsAdding] = useState(false);
-  const currentOptions = options.includes(value) ? options : [value, ...options].filter(Boolean);
-
-  useEffect(() => {
-    setValue(defaultValue);
-  }, [defaultValue, resetKey]);
-
-  async function handleAdd() {
-    const normalized = newValue.trim();
-    if (!onAdd || !normalized) return;
-    await onAdd(normalized);
-    setValue(normalized);
-    setNewValue("");
-    setIsAdding(false);
-  }
-
-  async function handleDelete() {
-    if (!onDelete || !value) return;
-    const confirmed = window.confirm(
-      `Excluir "${value}" da lista de ${label.toLowerCase()}? Os cards existentes não serão apagados.`,
-    );
-    if (!confirmed) return;
-    await onDelete(value);
-    const fallback = currentOptions.find((option) => option !== value) ?? "";
-    setValue(fallback);
-  }
-
-  return (
-    <div className="block">
-      <span className="mb-1 block text-xs font-bold uppercase tracking-normal text-slate-500">{label}</span>
-      <div
-        className={`grid gap-2 ${
-          onAdd && onDelete ? "sm:grid-cols-[1fr_auto_auto]" : onAdd || onDelete ? "sm:grid-cols-[1fr_auto]" : ""
-        }`}
-      >
-        <select
-          name={name}
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-          className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none focus:border-slate-500 focus:bg-white"
-        >
-          {currentOptions.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-        {onAdd ? (
-          <button
-            type="button"
-            onClick={() => setIsAdding((current) => !current)}
-            className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600"
-          >
-            Adicionar
-          </button>
-        ) : null}
-        {onDelete ? (
-          <button
-            type="button"
-            onClick={handleDelete}
-            className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-600"
-          >
-            Excluir
-          </button>
-        ) : null}
-      </div>
-      {isAdding ? (
-        <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_auto]">
-          <input
-            value={newValue}
-            onChange={(event) => setNewValue(event.target.value)}
-            placeholder={`Novo ${label.toLowerCase()}`}
-            className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-slate-500"
-          />
-          <button
-            type="button"
-            onClick={handleAdd}
-            className="rounded-lg bg-slate-950 px-3 py-2 text-xs font-bold text-white"
-          >
-            Incluir
-          </button>
-        </div>
-      ) : null}
-    </div>
-  );
 }

@@ -31,7 +31,12 @@ export function FunnelBoard({
   const firstIndex = (currentPage - 1) * pageSize;
   const pageOpportunities = opportunities.slice(firstIndex, firstIndex + pageSize);
   const currencies = [...new Set(opportunities.map(opportunityCurrency))];
-  const totals = currencies.map((currency) => `${formatMoney(sumFees(opportunities.filter((opportunity) => opportunityCurrency(opportunity) === currency)), currency)} em fee`).join(" · ");
+  const totals = currencies
+    .map(
+      (currency) =>
+        `${formatMoney(sumFees(opportunities.filter((opportunity) => opportunityCurrency(opportunity) === currency)), currency)} em fee`,
+    )
+    .join(" · ");
   const missingFeeCount = opportunities.filter((opportunity) => opportunityFee(opportunity) === null).length;
 
   return (
@@ -66,14 +71,20 @@ export function FunnelBoard({
               }}
               className="rounded-lg border border-slate-200 bg-white px-3 py-2 focus-visible:outline-cyan-600"
             >
-              {[10, 20, 50].map((size) => <option key={size} value={size}>{size}</option>)}
+              {[10, 20, 50].map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
             </select>
           </label>
         </div>
       </div>
       {hiddenClosedCount > 0 && (
         <p className="mb-3 rounded-lg bg-cyan-50 px-3 py-2 text-sm text-cyan-900" role="status">
-          {hiddenClosedCount} {hiddenClosedCount === 1 ? "oportunidade encerrada ficou" : "oportunidades encerradas ficaram"} fora do mês selecionado ou sem data de fechamento.
+          {hiddenClosedCount}{" "}
+          {hiddenClosedCount === 1 ? "oportunidade encerrada ficou" : "oportunidades encerradas ficaram"} fora do mês
+          selecionado ou sem data de fechamento.
         </p>
       )}
       {pageOpportunities.length ? (
@@ -90,8 +101,13 @@ export function FunnelBoard({
         </div>
       )}
       {opportunities.length > 0 && (
-        <nav aria-label="Paginação de oportunidades" className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
-          <p>Mostrando {firstIndex + 1}–{Math.min(firstIndex + pageSize, opportunities.length)} de {opportunities.length}</p>
+        <nav
+          aria-label="Paginação de oportunidades"
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600"
+        >
+          <p>
+            Mostrando {firstIndex + 1}–{Math.min(firstIndex + pageSize, opportunities.length)} de {opportunities.length}
+          </p>
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -99,15 +115,21 @@ export function FunnelBoard({
               disabled={currentPage === 1}
               aria-label="Página anterior"
               className="rounded-lg border border-slate-200 bg-white p-2 hover:bg-slate-50 focus-visible:outline-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
-            ><ChevronLeft size={18} aria-hidden="true" /></button>
-            <span aria-live="polite">Página {currentPage} de {pageCount}</span>
+            >
+              <ChevronLeft size={18} aria-hidden="true" />
+            </button>
+            <span aria-live="polite">
+              Página {currentPage} de {pageCount}
+            </span>
             <button
               type="button"
               onClick={() => setPage(currentPage + 1)}
               disabled={currentPage === pageCount}
               aria-label="Próxima página"
               className="rounded-lg border border-slate-200 bg-white p-2 hover:bg-slate-50 focus-visible:outline-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
-            ><ChevronRight size={18} aria-hidden="true" /></button>
+            >
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
           </div>
         </nav>
       )}

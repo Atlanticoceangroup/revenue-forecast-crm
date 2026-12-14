@@ -21,13 +21,13 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "alta",
     temperature: "quente",
     stageHistory: {
-      "Prospecção": "2026-04-03",
+      Prospecção: "2026-04-03",
       "Lead Identificado": "2026-04-06",
       "Contato Realizado": "2026-04-08",
       "Reunião Agendada": "2026-04-12",
       "Diagnóstico / Qualificação": "2026-04-16",
       "Proposta Enviada": "2026-05-02",
-      "Negociação": "2026-05-10",
+      Negociação: "2026-05-10",
     },
   },
   {
@@ -48,13 +48,13 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "alta",
     temperature: "quente",
     stageHistory: {
-      "Prospecção": "2026-03-20",
+      Prospecção: "2026-03-20",
       "Lead Identificado": "2026-03-22",
       "Contato Realizado": "2026-03-25",
       "Reunião Agendada": "2026-04-01",
       "Diagnóstico / Qualificação": "2026-04-04",
       "Proposta Enviada": "2026-04-18",
-      "Negociação": "2026-04-29",
+      Negociação: "2026-04-29",
     },
   },
   {
@@ -75,7 +75,7 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "média",
     temperature: "morno",
     stageHistory: {
-      "Prospecção": "2026-05-01",
+      Prospecção: "2026-05-01",
       "Lead Identificado": "2026-05-03",
       "Contato Realizado": "2026-05-07",
       "Reunião Agendada": "2026-05-12",
@@ -100,7 +100,7 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "média",
     temperature: "morno",
     stageHistory: {
-      "Prospecção": "2026-04-22",
+      Prospecção: "2026-04-22",
       "Lead Identificado": "2026-04-25",
       "Contato Realizado": "2026-04-29",
       "Reunião Agendada": "2026-05-03",
@@ -125,13 +125,13 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     temperature: "frio",
     closedAt: "2026-05-02",
     stageHistory: {
-      "Prospecção": "2026-02-14",
+      Prospecção: "2026-02-14",
       "Lead Identificado": "2026-02-16",
       "Contato Realizado": "2026-02-20",
       "Reunião Agendada": "2026-03-01",
       "Diagnóstico / Qualificação": "2026-03-05",
       "Proposta Enviada": "2026-03-24",
-      "Negociação": "2026-04-12",
+      Negociação: "2026-04-12",
       "Fechado - Perdido": "2026-05-02",
     },
   },
@@ -154,13 +154,13 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     temperature: "quente",
     closedAt: "2026-05-14",
     stageHistory: {
-      "Prospecção": "2026-03-02",
+      Prospecção: "2026-03-02",
       "Lead Identificado": "2026-03-04",
       "Contato Realizado": "2026-03-07",
       "Reunião Agendada": "2026-03-14",
       "Diagnóstico / Qualificação": "2026-03-19",
       "Proposta Enviada": "2026-04-02",
-      "Negociação": "2026-04-21",
+      Negociação: "2026-04-21",
       "Fechado - Ganhou": "2026-05-14",
     },
   },
@@ -182,7 +182,7 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "média",
     temperature: "quente",
     stageHistory: {
-      "Prospecção": "2026-04-28",
+      Prospecção: "2026-04-28",
       "Lead Identificado": "2026-05-01",
       "Contato Realizado": "2026-05-05",
       "Reunião Agendada": "2026-05-08",
@@ -208,7 +208,7 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "alta",
     temperature: "morno",
     stageHistory: {
-      "Prospecção": "2026-04-15",
+      Prospecção: "2026-04-15",
       "Lead Identificado": "2026-04-18",
       "Contato Realizado": "2026-04-25",
     },
@@ -231,7 +231,7 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "baixa",
     temperature: "morno",
     stageHistory: {
-      "Prospecção": "2026-05-06",
+      Prospecção: "2026-05-06",
       "Lead Identificado": "2026-05-08",
       "Contato Realizado": "2026-05-11",
       "Reunião Agendada": "2026-05-15",
@@ -255,13 +255,13 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "alta",
     temperature: "quente",
     stageHistory: {
-      "Prospecção": "2026-03-12",
+      Prospecção: "2026-03-12",
       "Lead Identificado": "2026-03-15",
       "Contato Realizado": "2026-03-20",
       "Reunião Agendada": "2026-03-27",
       "Diagnóstico / Qualificação": "2026-04-05",
       "Proposta Enviada": "2026-04-19",
-      "Negociação": "2026-05-06",
+      Negociação: "2026-05-06",
     },
   },
   {
@@ -282,7 +282,7 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "média",
     temperature: "frio",
     stageHistory: {
-      "Prospecção": "2026-05-10",
+      Prospecção: "2026-05-10",
       "Lead Identificado": "2026-05-12",
     },
   },
@@ -304,7 +304,7 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "alta",
     temperature: "morno",
     stageHistory: {
-      "Prospecção": "2026-04-01",
+      Prospecção: "2026-04-01",
       "Lead Identificado": "2026-04-04",
       "Contato Realizado": "2026-04-10",
       "Reunião Agendada": "2026-04-15",
@@ -330,13 +330,13 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     temperature: "quente",
     closedAt: "2026-05-09",
     stageHistory: {
-      "Prospecção": "2026-04-09",
+      Prospecção: "2026-04-09",
       "Lead Identificado": "2026-04-10",
       "Contato Realizado": "2026-04-12",
       "Reunião Agendada": "2026-04-16",
       "Diagnóstico / Qualificação": "2026-04-18",
       "Proposta Enviada": "2026-04-24",
-      "Negociação": "2026-05-02",
+      Negociação: "2026-05-02",
       "Fechado - Ganhou": "2026-05-09",
     },
   },
@@ -358,7 +358,7 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "baixa",
     temperature: "morno",
     stageHistory: {
-      "Prospecção": "2026-05-03",
+      Prospecção: "2026-05-03",
       "Lead Identificado": "2026-05-05",
       "Contato Realizado": "2026-05-10",
     },
@@ -381,7 +381,7 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "média",
     temperature: "morno",
     stageHistory: {
-      "Prospecção": "2026-05-12",
+      Prospecção: "2026-05-12",
       "Lead Identificado": "2026-05-13",
       "Contato Realizado": "2026-05-16",
       "Reunião Agendada": "2026-05-18",
@@ -406,13 +406,13 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     temperature: "quente",
     closedAt: "2026-05-13",
     stageHistory: {
-      "Prospecção": "2026-02-25",
+      Prospecção: "2026-02-25",
       "Lead Identificado": "2026-02-27",
       "Contato Realizado": "2026-03-04",
       "Reunião Agendada": "2026-03-09",
       "Diagnóstico / Qualificação": "2026-03-15",
       "Proposta Enviada": "2026-04-01",
-      "Negociação": "2026-04-22",
+      Negociação: "2026-04-22",
       "Fechado - Ganhou": "2026-05-13",
     },
   },
@@ -434,7 +434,7 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "baixa",
     temperature: "frio",
     stageHistory: {
-      "Prospecção": "2026-05-15",
+      Prospecção: "2026-05-15",
       "Lead Identificado": "2026-05-17",
     },
   },
@@ -456,7 +456,7 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "alta",
     temperature: "quente",
     stageHistory: {
-      "Prospecção": "2026-03-28",
+      Prospecção: "2026-03-28",
       "Lead Identificado": "2026-03-30",
       "Contato Realizado": "2026-04-03",
       "Reunião Agendada": "2026-04-08",
@@ -482,7 +482,7 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "média",
     temperature: "frio",
     stageHistory: {
-      "Prospecção": "2026-04-18",
+      Prospecção: "2026-04-18",
       "Lead Identificado": "2026-04-20",
       "Contato Realizado": "2026-04-27",
     },
@@ -506,7 +506,7 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     temperature: "frio",
     closedAt: "2026-05-11",
     stageHistory: {
-      "Prospecção": "2026-04-06",
+      Prospecção: "2026-04-06",
       "Lead Identificado": "2026-04-09",
       "Contato Realizado": "2026-04-13",
       "Reunião Agendada": "2026-04-19",
@@ -533,7 +533,7 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "baixa",
     temperature: "frio",
     stageHistory: {
-      "Prospecção": "2026-05-18",
+      Prospecção: "2026-05-18",
     },
   },
   {
@@ -554,7 +554,7 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "média",
     temperature: "morno",
     stageHistory: {
-      "Prospecção": "2026-05-07",
+      Prospecção: "2026-05-07",
       "Lead Identificado": "2026-05-09",
     },
   },
@@ -576,7 +576,7 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "baixa",
     temperature: "morno",
     stageHistory: {
-      "Prospecção": "2026-05-11",
+      Prospecção: "2026-05-11",
       "Lead Identificado": "2026-05-13",
       "Contato Realizado": "2026-05-16",
     },
@@ -599,7 +599,7 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "alta",
     temperature: "morno",
     stageHistory: {
-      "Prospecção": "2026-03-18",
+      Prospecção: "2026-03-18",
       "Lead Identificado": "2026-03-21",
       "Contato Realizado": "2026-03-29",
       "Reunião Agendada": "2026-04-07",
@@ -624,7 +624,7 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "média",
     temperature: "quente",
     stageHistory: {
-      "Prospecção": "2026-05-02",
+      Prospecção: "2026-05-02",
       "Lead Identificado": "2026-05-04",
       "Contato Realizado": "2026-05-07",
       "Reunião Agendada": "2026-05-10",
@@ -650,7 +650,7 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "média",
     temperature: "quente",
     stageHistory: {
-      "Prospecção": "2026-04-11",
+      Prospecção: "2026-04-11",
       "Lead Identificado": "2026-04-13",
       "Contato Realizado": "2026-04-18",
       "Reunião Agendada": "2026-04-22",
@@ -677,13 +677,13 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     temperature: "quente",
     closedAt: "2026-05-16",
     stageHistory: {
-      "Prospecção": "2026-03-08",
+      Prospecção: "2026-03-08",
       "Lead Identificado": "2026-03-10",
       "Contato Realizado": "2026-03-15",
       "Reunião Agendada": "2026-03-22",
       "Diagnóstico / Qualificação": "2026-03-30",
       "Proposta Enviada": "2026-04-11",
-      "Negociação": "2026-04-28",
+      Negociação: "2026-04-28",
       "Fechado - Ganhou": "2026-05-16",
     },
   },
@@ -705,7 +705,7 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "média",
     temperature: "frio",
     stageHistory: {
-      "Prospecção": "2026-04-26",
+      Prospecção: "2026-04-26",
     },
   },
   {
@@ -726,13 +726,13 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     priority: "alta",
     temperature: "quente",
     stageHistory: {
-      "Prospecção": "2026-03-01",
+      Prospecção: "2026-03-01",
       "Lead Identificado": "2026-03-03",
       "Contato Realizado": "2026-03-09",
       "Reunião Agendada": "2026-03-16",
       "Diagnóstico / Qualificação": "2026-03-23",
       "Proposta Enviada": "2026-04-05",
-      "Negociação": "2026-04-20",
+      Negociação: "2026-04-20",
     },
   },
   {
@@ -754,7 +754,7 @@ const rawMockOpportunities: RawMockOpportunity[] = [
     temperature: "frio",
     closedAt: "2026-05-07",
     stageHistory: {
-      "Prospecção": "2026-04-05",
+      Prospecção: "2026-04-05",
       "Lead Identificado": "2026-04-08",
       "Contato Realizado": "2026-04-14",
       "Reunião Agendada": "2026-04-19",

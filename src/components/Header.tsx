@@ -35,10 +35,7 @@ export function Header({
           <div>
             <h1 className="text-xl font-bold text-slate-950 sm:text-2xl">Revenue Forecast CRM</h1>
             <p className="text-sm text-slate-500">
-              Kanban executivo para previsibilidade, gargalos e conversão comercial.
-            </p>
-            <p className="mt-1 text-xs font-semibold text-slate-400">
-              Desenvolvido por Paulo Penna - Atlantic Ocean Services 2026
+              Painel executivo para previsibilidade, gargalos e conversão comercial.
             </p>
           </div>
         </div>
@@ -47,7 +44,8 @@ export function Header({
             {storageMode === "cloud" ? "Dados na nuvem" : "Modo local"}
           </span>
           <span className="rounded-full bg-cyan-50 px-3 py-2 text-xs font-bold text-cyan-700">
-            {currentUser.name} · {currentUser.role === "admin" ? "Admin" : currentUser.role === "manager" ? "Gestor" : "Vendedor"}
+            {currentUser.name} ·{" "}
+            {currentUser.role === "admin" ? "Admin" : currentUser.role === "manager" ? "Gestor" : "Vendedor"}
           </span>
           <label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600">
             Base

@@ -27,9 +27,12 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#eef3f8] px-4">
-      <form onSubmit={handleSubmit} className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-soft">
+      <form
+        onSubmit={handleSubmit}
+        className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-soft"
+      >
         <div className="mb-6">
-          <p className="text-xs font-bold uppercase tracking-normal text-cyan-700">CRM Kanban</p>
+          <p className="text-xs font-bold uppercase tracking-normal text-cyan-700">Revenue Forecast CRM</p>
           <h1 className="mt-2 text-2xl font-bold text-slate-950">Acesse sua operação comercial</h1>
           <p className="mt-2 text-sm text-slate-500">
             Gestores visualizam todo o funil. Vendedores acessam suas próprias oportunidades.
@@ -55,7 +58,11 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             required
           />
         </label>
-        {error ? <p className="mt-3 text-sm font-semibold text-red-600">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="mt-3 text-sm font-semibold text-red-600">
+            {error}
+          </p>
+        ) : null}
         <button
           type="submit"
           disabled={isSubmitting}

@@ -15,8 +15,15 @@ export function FiltersBar({ filters, onChange, optionLists, currentUser, select
   const sellerOptions = isManager ? optionLists.sellers : [currentUser.sellerName];
   const segmentOptions = BUSINESS_UNIT_SEGMENTS[selectedBusinessUnit];
   const serviceOptions = filters.segment
-    ? optionLists.servicesBySegment[filters.segment as OfficialSalesSegment] ?? optionLists.services
+    ? (optionLists.servicesBySegment[filters.segment as OfficialSalesSegment] ?? optionLists.services)
     : segmentOptions.flatMap((segment) => optionLists.servicesBySegment[segment] ?? []);
+  const hasActiveFilters = Boolean(
+    filters.search || filters.stage || filters.segment || filters.service || (isManager && filters.seller),
+  );
+
+  function clearFilters() {
+    onChange({ seller: "", stage: "", segment: "", service: "", search: "" });
+  }
 
   return (
     <section className="mx-auto max-w-[1800px] px-4 sm:px-6">
@@ -85,6 +92,17 @@ export function FiltersBar({ filters, onChange, optionLists, currentUser, select
           ))}
         </select>
       </div>
+      {hasActiveFilters && (
+        <div className="mt-2 flex justify-end">
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+          >
+            Limpar filtros
+          </button>
+        </div>
+      )}
     </section>
   );
 }
