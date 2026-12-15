@@ -25,10 +25,14 @@ Use **Vercel + Supabase**.
    6. `supabase.alerts-view.sql`
    7. Todo o conteúdo de `supabase/migrations/`, em ordem de data (ou rode
       `supabase db push` se tiver o Supabase CLI configurado).
-5. `supabase.public-pilot.sql` foi removido do repositório: era um atalho
+5. Em `Authentication > Sign In / Providers`, desligue `Allow new users to sign up`.
+   Usuários e perfis são criados por quem administra o CRM, como descrito em
+   `CONFIGURACAO_LOGIN_PERMISSOES.md`. A view de alertas (`supabase.alerts-view.sql`)
+   não é usada pelo app e não fica liberada para `anon` nem `authenticated`.
+6. `supabase.public-pilot.sql` foi removido do repositório: era um atalho
    temporário para piloto sem login (liberava leitura/escrita anônima) e não
    deve ser recriado nem executado.
-6. Copie:
+7. Copie:
    - `Project URL`
    - `anon public key`
 

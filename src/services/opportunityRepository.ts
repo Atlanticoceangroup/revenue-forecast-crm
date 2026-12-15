@@ -69,6 +69,16 @@ export async function signOut() {
   await supabase.auth.signOut();
 }
 
+// Login válido no Supabase Auth, mas sem perfil em crm_users: a pessoa ainda não foi
+// liberada por quem administra o CRM. O app não cria mais esse perfil sozinho, porque
+// isso dava acesso automático a qualquer conta criada no projeto.
+export class AccessNotGrantedError extends Error {
+  constructor() {
+    super("Seu acesso ao CRM ainda não foi liberado. Peça a um gestor para cadastrar seu perfil.");
+    this.name = "AccessNotGrantedError";
+  }
+}
+
 export async function loadCurrentUser(): Promise<CurrentUser | null> {
   const { data, error } = await supabase.auth.getUser();
   const authUser = data.user;
@@ -79,21 +89,8 @@ export async function loadCurrentUser(): Promise<CurrentUser | null> {
   const user = (rows as SupabaseCrmUser[] | null)?.[0];
   if (user) return fromSupabaseUser(user);
 
-  const fallback: CurrentUser = {
-    id: authUser.id,
-    email: authUser.email,
-    name: authUser.email.split("@")[0],
-    role: "seller",
-    sellerName: authUser.email.split("@")[0],
-    allowedBusinessUnits: [DEFAULT_BUSINESS_UNIT],
-  };
-  await upsertCurrentUser(fallback);
-  return fallback;
-}
-
-export async function upsertCurrentUser(user: CurrentUser) {
-  const { error, status } = await supabase.from("crm_users").upsert(toSupabaseUser(user), { onConflict: "id" });
-  assertNoError(error, status);
+  await supabase.auth.signOut();
+  throw new AccessNotGrantedError();
 }
 
 export async function loadOpportunities(): Promise<Opportunity[]> {
@@ -463,17 +460,6 @@ function fromSupabaseUser(row: SupabaseCrmUser): CurrentUser {
     role: row.role,
     sellerName: row.seller_name,
     allowedBusinessUnits: normalizeAllowedBusinessUnits(row.allowed_business_units, row.role),
-  };
-}
-
-function toSupabaseUser(user: CurrentUser): SupabaseCrmUser {
-  return {
-    id: user.id,
-    email: user.email,
-    name: user.name,
-    role: user.role,
-    seller_name: user.sellerName,
-    allowed_business_units: normalizeAllowedBusinessUnits(user.allowedBusinessUnits, user.role),
   };
 }
 
