@@ -17,11 +17,13 @@ import {
   summarizeLossReasons,
 } from "../utils/panelMetrics";
 import { CurrencyLines } from "./CurrencyLines";
+import { MonthFilter } from "./MonthFilter";
 
 interface MonthlyPanelProps {
   opportunities: Opportunity[];
   selectedMonth: string;
   onMonthChange: (month: string) => void;
+  monthOptions: string[];
   onShowList: (filter: QuickFilter) => void;
   canExport: boolean;
   onExport: () => void;
@@ -31,6 +33,7 @@ export function MonthlyPanel({
   opportunities,
   selectedMonth,
   onMonthChange,
+  monthOptions,
   onShowList,
   canExport,
   onExport,
@@ -52,6 +55,8 @@ export function MonthlyPanel({
       (isOpenOpportunity(opportunity) || closedInMonth(opportunity, selectedMonth)),
   ).length;
   const month = monthLabel(selectedMonth);
+  // Com um mês escolhido, os textos dizem "no mês"; sem mês, valem para todos os meses.
+  const inMonth = selectedMonth ? " no mês" : "";
   const fromCurrencies = (pick: (group: (typeof metrics.byCurrency)[number]) => number): CurrencyAmounts =>
     Object.fromEntries(metrics.byCurrency.map((group) => [group.currency, pick(group)]));
 
@@ -59,15 +64,7 @@ export function MonthlyPanel({
     <section aria-label="Painel do mês" className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-sm text-stone-600">
-            Mês
-            <input
-              type="month"
-              value={selectedMonth}
-              onChange={(event) => onMonthChange(event.target.value)}
-              className="h-10 rounded-lg border border-stone-300 bg-white px-2 text-sm text-stone-900"
-            />
-          </label>
+          <MonthFilter value={selectedMonth} months={monthOptions} onChange={onMonthChange} />
           <p className="text-sm text-stone-600">Cada moeda aparece separada, sem conversão.</p>
         </div>
         {canExport && (
@@ -82,12 +79,19 @@ export function MonthlyPanel({
         )}
       </div>
 
-      <CardGroup title={`Resultado de ${month}`} hint="Oportunidades ganhas e perdidas com data de fechamento no mês.">
+      <CardGroup
+        title={selectedMonth ? `Resultado de ${month}` : "Resultado de todos os meses"}
+        hint={
+          selectedMonth
+            ? "Oportunidades ganhas e perdidas com data de fechamento no mês."
+            : "Todas as oportunidades ganhas e perdidas. Escolha um mês para ver só um período."
+        }
+      >
         <Card
           title="Fee ganho"
           tone="positive"
           money
-          note={`${countLabel(wonCount, "oportunidade ganha", "oportunidades ganhas")} no mês.`}
+          note={`${countLabel(wonCount, "oportunidade ganha", "oportunidades ganhas")}${inMonth}.`}
         >
           <CurrencyLines amounts={fromCurrencies((group) => group.monthly.wonRevenue)} />
         </Card>
@@ -95,13 +99,17 @@ export function MonthlyPanel({
           title="Fee perdido"
           tone="negative"
           money
-          note={`${countLabel(lostCount, "oportunidade perdida", "oportunidades perdidas")} no mês.`}
+          note={`${countLabel(lostCount, "oportunidade perdida", "oportunidades perdidas")}${inMonth}.`}
         >
           <CurrencyLines amounts={fromCurrencies((group) => group.monthly.lostRevenue)} />
         </Card>
         <Card
           title="Taxa de ganho"
-          note={closedCount ? `${wonCount} de ${closedCount} fechadas no mês foram ganhas.` : "Nenhuma fechada no mês."}
+          note={
+            closedCount
+              ? `${wonCount} de ${closedCount} fechadas${inMonth} foram ganhas.`
+              : `Nenhuma fechada${inMonth}.`
+          }
         >
           {closedCount ? percent(metrics.monthly.winRate) : "—"}
         </Card>
@@ -165,16 +173,16 @@ export function MonthlyPanel({
                   Sem interação +7 dias
                 </Th>
                 <Th width="9%" right>
-                  Ganhas no mês
+                  Ganhas{inMonth}
                 </Th>
                 <Th width="9%" right>
-                  Perdidas no mês
+                  Perdidas{inMonth}
                 </Th>
                 <Th width="9%" right>
                   Taxa de ganho
                 </Th>
                 <Th width="15%" right>
-                  Fee ganho no mês
+                  Fee ganho{inMonth}
                 </Th>
               </tr>
             </thead>
@@ -229,7 +237,7 @@ export function MonthlyPanel({
             </tfoot>
           </Table>
         ) : (
-          <Empty>Nenhuma oportunidade aberta ou fechada em {month}.</Empty>
+          <Empty>Nenhuma oportunidade aberta ou fechada{selectedMonth ? ` em ${month}` : ""}.</Empty>
         )}
       </Block>
 
@@ -274,7 +282,7 @@ export function MonthlyPanel({
           </p>
         </Block>
 
-        <Block title={`Motivos de perda em ${month}`}>
+        <Block title={selectedMonth ? `Motivos de perda em ${month}` : "Motivos de perda"}>
           {losses.length ? (
             <Table>
               <thead>
@@ -301,7 +309,7 @@ export function MonthlyPanel({
               </tbody>
             </Table>
           ) : (
-            <Empty>Nenhuma perda registrada no mês.</Empty>
+            <Empty>Nenhuma perda registrada{inMonth}.</Empty>
           )}
         </Block>
       </div>

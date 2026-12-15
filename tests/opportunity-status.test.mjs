@@ -14,7 +14,7 @@ const result = await build({
       import { OpportunityList } from './src/components/OpportunityList';
       export const renderList = (props) => renderToStaticMarkup(React.createElement(OpportunityList, {
         quickFilter: 'all', onQuickFilterChange: () => {}, selectedMonth: '2026-12', onMonthChange: () => {},
-        hiddenClosedCount: 0, onOpen: () => {}, onMove: async () => {}, canExport: false, onExport: () => {},
+        monthOptions: [], hiddenClosedCount: 0, onOpen: () => {}, onMove: async () => {}, canExport: false, onExport: () => {},
         ...props,
       }));
     `,
@@ -170,4 +170,23 @@ test("lista mostra contagens dos filtros e marca a próxima ação atrasada", ()
   const filtered = api.renderList({ opportunities: records, quickFilter: "overdue" });
   assert.ok(filtered.includes("1 oportunidade, ordenadas pela próxima ação."));
   assert.ok(!filtered.includes(">Próxima<"));
+});
+
+test("sem mês escolhido vale para todos os meses, inclusive fechadas sem data", () => {
+  const legacy = { ...base, id: "legacy", stage: "Fechado - Ganhou", closedAt: undefined, fee: 50 };
+  const older = { ...records[4], id: "older", closedAt: "2026-08-20" };
+  const all = [...records, legacy, older];
+  assert.ok(api.closedInMonth(legacy, ""));
+  assert.ok(!api.closedInMonth(legacy, "2026-12"));
+  assert.ok(!api.closedInMonth(records[0], ""));
+  assert.deepEqual(api.closingMonths(all, "2026-12-15"), ["2026-12", "2026-08"]);
+  assert.equal(api.monthLabel(""), "todos os meses");
+  // Ciclo médio ignora quem não tem data de fechamento.
+  assert.equal(api.averageCycleDays(all, ""), api.averageCycleDays([...records, older], ""));
+  const bruno = api.summarizeBySeller(all, "").find((row) => row.seller === "Bruno");
+  assert.equal(bruno.won, 2);
+  const html = api.renderList({ opportunities: all, selectedMonth: "", monthOptions: ["2026-12", "2026-08"] });
+  assert.ok(html.includes("Mostrando oportunidades de todos os meses."));
+  assert.match(html, />Fechadas<span[^>]*>4<\/span>/);
+  assert.match(html, /<option value="2026-08">Agosto de 2026<\/option>/);
 });

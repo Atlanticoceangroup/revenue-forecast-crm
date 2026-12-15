@@ -14,6 +14,7 @@ import {
 } from "../utils/opportunityStatus";
 import { currencySentence, sumByCurrency } from "../utils/panelMetrics";
 import { reportToday } from "../utils/reportingPeriod";
+import { MonthFilter } from "./MonthFilter";
 import { StageSelect } from "./StageSelect";
 
 interface OpportunityListProps {
@@ -22,6 +23,7 @@ interface OpportunityListProps {
   onQuickFilterChange: (filter: QuickFilter) => void;
   selectedMonth: string;
   onMonthChange: (month: string) => void;
+  monthOptions: string[];
   hiddenClosedCount: number;
   onOpen: (opportunity: Opportunity) => void;
   onMove: (id: string, stage: FunnelStage) => Promise<void>;
@@ -35,6 +37,7 @@ export function OpportunityList({
   onQuickFilterChange,
   selectedMonth,
   onMonthChange,
+  monthOptions,
   hiddenClosedCount,
   onOpen,
   onMove,
@@ -95,7 +98,7 @@ export function OpportunityList({
                     : "border-stone-300 bg-white text-stone-900 hover:bg-stone-50"
                 }`}
               >
-                {filter.label}
+                {filter.id === "closed" && !selectedMonth ? "Fechadas" : filter.label}
                 <span
                   className={`font-bold tabular-nums ${
                     active ? "text-stone-200" : filter.needsAction && count ? "text-amber-800" : "text-stone-500"
@@ -108,16 +111,12 @@ export function OpportunityList({
           })}
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <label className="flex items-center gap-2 text-sm text-stone-600">
-            Mês
-            <input
-              type="month"
-              value={selectedMonth}
-              onChange={(event) => onMonthChange(event.target.value)}
-              aria-describedby="list-month-hint"
-              className="h-10 rounded-lg border border-stone-300 bg-white px-2 text-sm text-stone-900"
-            />
-          </label>
+          <MonthFilter
+            value={selectedMonth}
+            months={monthOptions}
+            onChange={onMonthChange}
+            describedBy="list-month-hint"
+          />
           {canExport && (
             <button
               type="button"
@@ -131,7 +130,9 @@ export function OpportunityList({
         </div>
       </div>
       <p id="list-month-hint" className="text-xs text-stone-600">
-        Abertas aparecem sempre. Ganhas e perdidas aparecem no mês em que foram fechadas.
+        {selectedMonth
+          ? "Abertas aparecem sempre. Ganhas e perdidas aparecem no mês em que foram fechadas."
+          : "Mostrando oportunidades de todos os meses. Escolha um mês para ver só as ganhas e perdidas dele."}
         {hiddenClosedCount > 0 &&
           ` ${hiddenClosedCount} ${
             hiddenClosedCount === 1 ? "oportunidade encerrada ficou" : "oportunidades encerradas ficaram"

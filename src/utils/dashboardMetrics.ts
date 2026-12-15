@@ -2,6 +2,7 @@ import { FUNNEL_STAGES, OPEN_STAGES } from "../constants";
 import type { Opportunity } from "../types";
 import { isFormerSeller } from "./crmDisplayName";
 import {
+  closedWithin,
   calculateMetrics,
   calculateMonthlyMetrics,
   daysBetween,
@@ -28,8 +29,8 @@ export function calculateDashboardMetrics(opportunities: Opportunity[], month: s
   const won = opportunities.filter((opportunity) => opportunity.stage === "Fechado - Ganhou");
   const lost = opportunities.filter((opportunity) => opportunity.stage === "Fechado - Perdido");
   const closed = [...won, ...lost];
-  const wonInMonth = won.filter((opportunity) => opportunity.closedAt?.startsWith(month));
-  const lostInMonth = lost.filter((opportunity) => opportunity.closedAt?.startsWith(month));
+  const wonInMonth = won.filter((opportunity) => closedWithin(opportunity, month));
+  const lostInMonth = lost.filter((opportunity) => closedWithin(opportunity, month));
   const stageCounts = Object.fromEntries(
     FUNNEL_STAGES.map((stage) => [stage, opportunities.filter((opportunity) => opportunity.stage === stage).length]),
   );

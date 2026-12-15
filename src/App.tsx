@@ -23,7 +23,8 @@ import {
 import { useAuth } from "./hooks/useAuth";
 import { useOptionLists } from "./hooks/useOptionLists";
 import type { BusinessUnit, CurrentUser, Filters, FunnelStage, Opportunity, OptionLists } from "./types";
-import { todayIso } from "./utils/metrics";
+import { closedWithin, todayIso } from "./utils/metrics";
+import { closingMonths } from "./utils/panelMetrics";
 import { visibleOpportunitiesForUser } from "./utils/opportunityVisibility";
 import { opportunityLifecycle } from "./utils/opportunityLifecycle";
 import type { QuickFilter } from "./utils/opportunityStatus";
@@ -115,7 +116,8 @@ function AuthenticatedApp({
 }: AuthenticatedAppProps) {
   const [activeTab, setActiveTab] = useState<AppTab>("list");
   const [quickFilter, setQuickFilter] = useState<QuickFilter>("all");
-  const [selectedMonth, setSelectedMonth] = useState(() => reportToday().slice(0, 7));
+  // Vazio = todos os meses. O CRM abre mostrando tudo; escolher um mês é um filtro.
+  const [selectedMonth, setSelectedMonth] = useState("");
   const [filters, setFilters] = useState<Filters>({ seller: "", stage: "", segment: "", service: "", search: "" });
   // Guarda só o id: depois de salvar ou mudar a etapa, o detalhe aberto mostra a versão nova.
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -154,7 +156,7 @@ function AuthenticatedApp({
     () =>
       filteredOpportunities.filter((opportunity) => {
         if (!opportunity.stage.startsWith("Fechado")) return true;
-        return opportunity.closedAt?.startsWith(selectedMonth);
+        return closedWithin(opportunity, selectedMonth);
       }),
     [filteredOpportunities, selectedMonth],
   );
@@ -164,9 +166,7 @@ function AuthenticatedApp({
     setFilters((current) => ({ ...current, segment: "", service: "" }));
   }
 
-  function handleMonthChange(month: string) {
-    if (month) setSelectedMonth(month);
-  }
+  const monthOptions = useMemo(() => closingMonths(visibleOpportunities, reportToday()), [visibleOpportunities]);
 
   function canEditOpportunity(opportunity: Opportunity) {
     const canAccessBusinessUnit = currentUser.allowedBusinessUnits.includes(opportunity.businessUnit);
@@ -335,7 +335,8 @@ function AuthenticatedApp({
               quickFilter={quickFilter}
               onQuickFilterChange={setQuickFilter}
               selectedMonth={selectedMonth}
-              onMonthChange={handleMonthChange}
+              onMonthChange={setSelectedMonth}
+              monthOptions={monthOptions}
               hiddenClosedCount={filteredOpportunities.length - boardOpportunities.length}
               onOpen={openDetails}
               onMove={handleMove}
@@ -348,7 +349,8 @@ function AuthenticatedApp({
           <MonthlyPanel
             opportunities={visibleOpportunities}
             selectedMonth={selectedMonth}
-            onMonthChange={handleMonthChange}
+            onMonthChange={setSelectedMonth}
+            monthOptions={monthOptions}
             onShowList={showListWith}
             canExport={canExport}
             onExport={handleExport}
