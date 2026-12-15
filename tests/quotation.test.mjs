@@ -22,11 +22,11 @@ const result = await build({
       export const renderForm = (props) => renderToStaticMarkup(React.createElement(AddOpportunityForm, props));
       export const renderList = (props) => renderToStaticMarkup(React.createElement(OpportunityList, {
         quickFilter: 'all', onQuickFilterChange: () => {}, selectedMonth: '2026-11', onMonthChange: () => {},
-        hiddenClosedCount: 0, onOpen: () => {}, onMove: async () => {}, canExport: false, onExport: () => {},
+        monthOptions: [], hiddenClosedCount: 0, onOpen: () => {}, onMove: async () => {}, canExport: false, onExport: () => {},
         ...props,
       }));
       export const renderPanel = (props) => renderToStaticMarkup(React.createElement(MonthlyPanel, {
-        selectedMonth: '2026-11', onMonthChange: () => {}, onShowList: () => {}, canExport: false, onExport: () => {},
+        selectedMonth: '2026-11', onMonthChange: () => {}, monthOptions: [], onShowList: () => {}, canExport: false, onExport: () => {},
         ...props,
       }));
     `,
@@ -307,7 +307,9 @@ test("lista reúne BRL, USD e EUR preservando restrições de vendedor e base", 
   assert.deepEqual(api.visibleOpportunitiesForUser(records, null, "freight_projects"), []);
   const html = api.renderPanel({ opportunities: visible });
   assert.ok(!html.includes("Moeda dos indicadores"));
-  assert.ok(!html.includes("<select"));
+  // O único seletor do painel é o de mês: moeda não se escolhe, cada uma aparece separada.
+  assert.equal(html.match(/<select/g).length, 1);
+  assert.ok(html.includes("Todos os meses"));
   assert.ok(html.includes("4 oportunidades abertas hoje."));
   // Cards de fee em aberto e previsão (fee × probabilidade): uma linha por moeda, sem conversão.
   const openCard = panelCard(html, "Fee em aberto");
@@ -419,6 +421,13 @@ test("indicadores e gestão mensal contam todas as moedas sem misturar receitas 
   assert.match(wonCard, /USD\s200,00/);
   assert.ok(wonCard.includes("2 oportunidades ganhas no mês."));
   assert.doesNotMatch(html, /800,00/);
+  // Sem mês escolhido (como o CRM abre), o painel soma os fechamentos de todos os meses.
+  const allMonths = api.renderPanel({ opportunities: records, selectedMonth: "" });
+  const allWon = panelCard(allMonths, "Fee ganho");
+  assert.match(allWon, /EUR\s800,00/);
+  assert.ok(allWon.includes("3 oportunidades ganhas."));
+  assert.ok(allMonths.includes("Resultado de todos os meses"));
+  assert.match(allMonths, /<option value="" selected="">Todos os meses<\/option>/);
   const empty = api.calculateDashboardMetrics([], "2026-11");
   assert.equal(empty.winRate, 0);
   assert.equal(empty.avgConversionDays, 0);

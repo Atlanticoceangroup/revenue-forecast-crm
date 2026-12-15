@@ -298,7 +298,7 @@ function createSummarySheet(
     [cell(businessUnitName, STYLE.subtitle)],
     [
       cell("Período selecionado", STYLE.label),
-      cell(monthLabel(selectedMonth)),
+      cell(selectedMonth ? monthLabel(selectedMonth) : "Todos os meses"),
       empty(),
       cell("Gerado por", STYLE.label),
       cell(generatedBy),
@@ -316,11 +316,11 @@ function createSummarySheet(
       cell(metrics.openRevenue, STYLE.kpiCurrency),
       cell("Forecast do fee", STYLE.label),
       cell(metrics.weightedForecast, STYLE.kpiCurrency),
-      cell("Fee ganho no mês", STYLE.label),
+      cell(selectedMonth ? "Fee ganho no mês" : "Fee ganho", STYLE.label),
       cell(monthly.wonRevenue, STYLE.kpiCurrency),
     ],
     [
-      cell("Win rate no mês", STYLE.label),
+      cell(selectedMonth ? "Win rate no mês" : "Win rate", STYLE.label),
       cell(monthly.winRate, STYLE.kpiPercent),
       cell("Oportunidades sem ação", STYLE.label),
       cell(metrics.withoutNextAction, STYLE.kpiInteger),

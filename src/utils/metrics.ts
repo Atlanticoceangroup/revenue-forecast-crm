@@ -25,6 +25,12 @@ export function isOpenOpportunity(opportunity: Opportunity) {
   return !opportunity.stage.startsWith("Fechado");
 }
 
+// Mês vazio significa todos os meses: conta qualquer fechada, mesmo sem data de fechamento.
+export function closedWithin(opportunity: Opportunity, month: string) {
+  if (!month) return !isOpenOpportunity(opportunity);
+  return Boolean(opportunity.closedAt?.startsWith(month));
+}
+
 export function stalledDays(opportunity: Opportunity) {
   return daysBetween(opportunity.lastInteractionAt);
 }
@@ -121,7 +127,7 @@ export function calculateMetrics(allOpportunities: Opportunity[], currency: Curr
 
 export function calculateMonthlyMetrics(allOpportunities: Opportunity[], month: string, currency: Currency = "BRL") {
   const opportunities = allOpportunities.filter((opportunity) => opportunityCurrency(opportunity) === currency);
-  const closedInMonth = opportunities.filter((opportunity) => opportunity.closedAt?.startsWith(month));
+  const closedInMonth = opportunities.filter((opportunity) => closedWithin(opportunity, month));
   const wonInMonth = closedInMonth.filter((opportunity) => opportunity.stage === "Fechado - Ganhou");
   const lostInMonth = closedInMonth.filter((opportunity) => opportunity.stage === "Fechado - Perdido");
   const open = opportunities.filter(isOpenOpportunity);

@@ -1,7 +1,7 @@
 import { OPEN_STAGES } from "../constants";
 import type { Currency, FunnelStage, LossReason, Opportunity } from "../types";
 import { isFormerSeller } from "./crmDisplayName";
-import { daysBetween, isOpenOpportunity, stageConversion } from "./metrics";
+import { closedWithin, daysBetween, isOpenOpportunity, stageConversion } from "./metrics";
 import { CURRENCIES, formatMoney, opportunityCurrency, opportunityFee } from "./money";
 import { isStalled } from "./opportunityStatus";
 
@@ -41,8 +41,18 @@ export function addAmounts(list: CurrencyAmounts[]): CurrencyAmounts {
   return totals;
 }
 
+// Mês vazio: fechadas em qualquer mês.
 export function closedInMonth(opportunity: Opportunity, month: string) {
-  return !isOpenOpportunity(opportunity) && Boolean(opportunity.closedAt?.startsWith(month));
+  return !isOpenOpportunity(opportunity) && closedWithin(opportunity, month);
+}
+
+// Meses que aparecem no filtro: o mês atual e todo mês com algum fechamento, do mais recente ao mais antigo.
+export function closingMonths(opportunities: Opportunity[], today: string) {
+  const months = new Set([today.slice(0, 7)]);
+  for (const opportunity of opportunities) {
+    if (!isOpenOpportunity(opportunity) && opportunity.closedAt) months.add(opportunity.closedAt.slice(0, 7));
+  }
+  return [...months].sort().reverse();
 }
 
 export interface SellerSummary {
@@ -124,14 +134,15 @@ export function summarizeLossReasons(opportunities: Opportunity[], month: string
     .sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason, "pt-BR"));
 }
 
-// Dias entre a entrada no funil e o fechamento, só das fechadas no mês.
+// Dias entre a entrada no funil e o fechamento, das fechadas no mês (ou em todos os meses).
 export function averageCycleDays(opportunities: Opportunity[], month: string) {
-  const closed = opportunities.filter((item) => closedInMonth(item, month) && item.enteredAt);
+  const closed = opportunities.filter((item) => closedInMonth(item, month) && item.enteredAt && item.closedAt);
   if (!closed.length) return null;
   return closed.reduce((sum, item) => sum + daysBetween(item.enteredAt, item.closedAt), 0) / closed.length;
 }
 
 export function monthLabel(month: string) {
+  if (!month) return "todos os meses";
   const [year, monthNumber] = month.split("-").map(Number);
   if (!year || !monthNumber) return month;
   return new Date(year, monthNumber - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
