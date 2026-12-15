@@ -12,6 +12,8 @@ const result = await build({
       import { renderToStaticMarkup } from 'react-dom/server';
       import { LoginScreen } from './src/components/LoginScreen';
       export const renderLogin = (props) => renderToStaticMarkup(React.createElement(LoginScreen, props));
+      import { Header } from './src/components/Header';
+      export const renderHeader = (props) => renderToStaticMarkup(React.createElement(Header, props));
     `,
     loader: "tsx",
     resolveDir: process.cwd(),
@@ -121,4 +123,27 @@ test("tela de login explica quando o acesso ainda não foi liberado", () => {
   assert.match(html, /role="alert"/);
   assert.ok(html.includes("Seu acesso ao CRM ainda não foi liberado"));
   assert.doesNotMatch(api.renderLogin({ onLogin: async () => {} }), /role="alert"/);
+});
+
+test("logo da Atlantic Ocean aparece no login e no topo", () => {
+  const logo = /<img src="\/atlantic-ocean-logo.png" alt="Atlantic Ocean"/;
+  assert.match(api.renderLogin({ onLogin: async () => {} }), logo);
+  const header = api.renderHeader({
+    onAdd: () => {},
+    storageMode: "cloud",
+    currentUser: {
+      name: "Gestora",
+      role: "manager",
+      sellerName: "Gestora",
+      allowedBusinessUnits: ["freight_projects"],
+    },
+    selectedBusinessUnit: "freight_projects",
+    onBusinessUnitChange: () => {},
+    onSignOut: () => {},
+    activeTab: "list",
+    onTabChange: () => {},
+    listCount: 3,
+  });
+  assert.match(header, logo);
+  assert.match(header, /<h1[^>]*>[\s\S]*Revenue Forecast CRM[\s\S]*<\/h1>/);
 });
