@@ -49,6 +49,13 @@ const mod = { exports: {} };
 new Function("require", "module", "exports", result.outputFiles[0].text)(require, mod, mod.exports);
 const api = mod.exports;
 
+// Conteúdo do card do painel com o título dado.
+function panelCard(html, title) {
+  const match = html.match(new RegExp(`<article[^>]*><h3[^>]*>${title}</h3>([\\s\\S]*?)</article>`));
+  assert.ok(match, `card ${title}`);
+  return match[1];
+}
+
 const quotation = {
   id: "quote-1",
   businessUnit: "freight_projects",
@@ -301,20 +308,17 @@ test("lista reúne BRL, USD e EUR preservando restrições de vendedor e base", 
   const html = api.renderPanel({ opportunities: visible });
   assert.ok(!html.includes("Moeda dos indicadores"));
   assert.ok(!html.includes("<select"));
-  assert.match(html, />4<\/span><span[^>]*>Oportunidades abertas hoje/);
-  // Uma linha por moeda: fee em aberto e previsão (fee × probabilidade) lado a lado, sem conversão.
-  const currencyRows = new Map(
-    [...html.matchAll(/<tr><td[^>]*>(BRL|USD|EUR)<\/td>([\s\S]*?)<\/tr>/g)].map((match) => [match[1], match[2]]),
-  );
+  assert.ok(html.includes("4 oportunidades abertas hoje."));
+  // Cards de fee em aberto e previsão (fee × probabilidade): uma linha por moeda, sem conversão.
+  const openCard = panelCard(html, "Fee em aberto");
+  const forecastCard = panelCard(html, "Previsão");
   for (const [currency, fee, weighted] of [
     ["BRL", "380,00", "190,00"],
     ["USD", "200,00", "100,00"],
     ["EUR", "300,00", "150,00"],
   ]) {
-    const row = currencyRows.get(currency);
-    assert.ok(row, currency);
-    assert.ok(row.includes(fee), `${currency} fee em aberto`);
-    assert.ok(row.includes(weighted), `${currency} previsão`);
+    assert.match(openCard, new RegExp(`${currency}\\s${fee}`), `${currency} fee em aberto`);
+    assert.match(forecastCard, new RegExp(`${currency}\\s${weighted}`), `${currency} previsão`);
   }
 });
 
@@ -408,9 +412,12 @@ test("indicadores e gestão mensal contam todas as moedas sem misturar receitas 
     ],
   );
   const html = api.renderPanel({ opportunities: records });
-  assert.ok(html.includes("1 oportunidade está sem fee e fica fora destes totais"));
-  for (const currency of ["BRL", "USD", "EUR"]) assert.match(html, new RegExp(`<tr><td[^>]*>${currency}</td>`));
+  assert.ok(html.includes("1 oportunidade está sem fee e fica fora dos valores acima"));
   // Fee ganho no mês não soma ganhos de outros meses: o ganho em EUR de outubro fica fora de novembro.
+  const wonCard = panelCard(html, "Fee ganho");
+  assert.match(wonCard, /BRL\s100,00/);
+  assert.match(wonCard, /USD\s200,00/);
+  assert.ok(wonCard.includes("2 oportunidades ganhas no mês."));
   assert.doesNotMatch(html, /800,00/);
   const empty = api.calculateDashboardMetrics([], "2026-11");
   assert.equal(empty.winRate, 0);
