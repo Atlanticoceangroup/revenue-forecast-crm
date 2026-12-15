@@ -15,53 +15,54 @@ No Supabase, abra **SQL Editor** e execute:
 
 `supabase.auth-history-permissions.sql`
 
-## 2. Criar usuários no Supabase Auth
+## 2. Bloquear cadastro público
+
+Em **Authentication > Sign In / Providers**, desligue **Allow new users to sign up**.
+
+Com o cadastro aberto, qualquer pessoa com a URL do projeto cria uma conta. Só quem
+administra o CRM deve criar usuários.
+
+## 3. Criar usuários no Supabase Auth
 
 1. Vá em **Authentication > Users**.
 2. Clique em **Add user**.
 3. Informe e-mail e senha de cada pessoa.
 4. Marque como confirmado, se o Supabase oferecer essa opção.
 
-## 3. Entrar uma vez no CRM
+## 4. Criar o perfil em `crm_users`
 
-Peça para cada usuário fazer login uma vez no CRM.
+O app não cria mais o perfil sozinho. Sem perfil, a pessoa vê "Seu acesso ao CRM ainda
+não foi liberado" e a sessão é encerrada.
 
-Na primeira entrada, o app cria um registro automático em `crm_users` com perfil `seller`.
+No **SQL Editor**, crie o perfil usando o e-mail cadastrado no passo anterior:
 
-## 4. Ajustar perfil em `crm_users`
-
-Depois do primeiro login:
-
-1. Vá em **Table Editor > crm_users**.
-2. Ajuste:
-   - `name`: nome exibido no app;
-   - `role`: `manager` ou `seller`;
-   - `seller_name`: nome exatamente igual ao vendedor nos cards.
-
-Exemplo:
-
-```text
-email: paulo@empresa.com
-name: Paulo Penna
-role: manager
-seller_name: Paulo Penna
+```sql
+insert into public.crm_users (id, email, name, role, seller_name, allowed_business_units)
+select id, email, 'Nome Exibido', 'seller', 'Nome Exibido', array['freight_projects']
+from auth.users
+where email = 'vendedor@empresa.com';
 ```
 
-Para vendedor:
+- `name`: nome exibido no app;
+- `role`: `admin`, `manager` ou `seller`;
+- `seller_name`: nome exatamente igual ao vendedor nos cards;
+- `allowed_business_units`: `freight_projects`, `maritime_port` ou as duas.
 
-```text
-email: vendedor@empresa.com
-name: Luiz Garcia
-role: seller
-seller_name: Luiz Garcia
-```
+Para mudar papel, nome de vendedor ou bases depois, use o **Table Editor > crm_users**.
+Pela API, o próprio usuário só consegue alterar `name`.
 
-## 5. Regras aplicadas
+## Desligar o acesso de quem saiu da empresa
+
+Em **Authentication > Users**, abra o usuário e use **Ban user** (ou exclua o usuário).
+Excluir o usuário remove o perfil em `crm_users`; as oportunidades e o histórico continuam
+no banco.
+
+## Regras aplicadas
 
 - `manager`: visualiza, edita e exclui qualquer oportunidade.
 - `seller`: visualiza e edita apenas oportunidades atribuídas ao seu `seller_name`.
 - movimentações de etapa são registradas com usuário, origem, destino e data/hora.
 
-## 6. Observação importante
+## Observação importante
 
 O valor de `seller_name` precisa ser idêntico ao nome usado no campo **Vendedor** do card.

@@ -42,7 +42,7 @@ function App() {
     setShowOfflineFallbackWarning(lastLoadUsedFallback);
   }
 
-  const { currentUser, isLoading, login, logout } = useAuth(loadUserData);
+  const { currentUser, isLoading, startupError, login, logout } = useAuth(loadUserData);
 
   useEffect(() => {
     if (!isLoading) {
@@ -63,7 +63,7 @@ function App() {
   }
 
   if (!currentUser) {
-    return <LoginScreen onLogin={login} />;
+    return <LoginScreen onLogin={login} initialError={startupError} />;
   }
 
   return (

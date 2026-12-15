@@ -1,14 +1,16 @@
 import type React from "react";
 import { useState } from "react";
+import { AccessNotGrantedError } from "../services/opportunityRepository";
 
 interface LoginScreenProps {
   onLogin: (email: string, password: string) => Promise<void>;
+  initialError?: string;
 }
 
-export function LoginScreen({ onLogin }: LoginScreenProps) {
+export function LoginScreen({ onLogin, initialError = "" }: LoginScreenProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(initialError);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -17,8 +19,10 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
     setIsSubmitting(true);
     try {
       await onLogin(email, password);
-    } catch {
-      setError("Não foi possível entrar. Confira e-mail e senha.");
+    } catch (cause) {
+      setError(
+        cause instanceof AccessNotGrantedError ? cause.message : "Não foi possível entrar. Confira e-mail e senha.",
+      );
     } finally {
       setIsSubmitting(false);
     }

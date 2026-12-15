@@ -1,4 +1,8 @@
-create or replace view public.crm_stalled_opportunities as
+-- security_invoker: a view respeita a RLS de opportunities de quem consulta.
+-- Sem isso ela roda com os direitos do dono e expõe todas as linhas.
+create or replace view public.crm_stalled_opportunities
+with (security_invoker = true)
+as
 select
   id,
   client_name,
@@ -24,3 +28,7 @@ where stage not in ('Fechado - Ganhou', 'Fechado - Perdido')
     current_date - last_interaction_at > 7
     or lower(next_step) like '%sem próxima ação%'
   );
+
+-- O app não usa esta view. Automações devem consultá-la com a service_role key,
+-- num servidor. Nunca libere para anon: a anon key é pública.
+revoke all on public.crm_stalled_opportunities from anon, authenticated;
