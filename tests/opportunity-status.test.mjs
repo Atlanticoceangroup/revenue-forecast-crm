@@ -9,7 +9,19 @@ const result = await build({
     contents: `
       export * from './src/utils/opportunityStatus';
       export * from './src/utils/panelMetrics';
+      export { applyStageMove, REOPENED_PROBABILITY } from './src/utils/opportunityLifecycle';
       import React from 'react';
+      import { LossReasonDialog } from './src/components/LossReasonDialog';
+      import { AddOpportunityForm } from './src/components/AddOpportunityForm';
+      export const renderLossDialog = (props) => renderToStaticMarkup(React.createElement(LossReasonDialog, {
+        onConfirm: async () => {}, onCancel: () => {}, ...props,
+      }));
+      export const renderForm = (props) => renderToStaticMarkup(React.createElement(AddOpportunityForm, {
+        onSubmit: async () => {}, onCancel: () => {}, onAddOption: async () => {}, onAddClient: async () => ({}),
+        onDeleteOption: async () => {}, selectedBusinessUnit: 'freight_projects',
+        optionLists: { clientOptions: [], sellers: [], services: [], servicesBySegment: {} },
+        ...props,
+      }));
       import { renderToStaticMarkup } from 'react-dom/server';
       import { OpportunityList } from './src/components/OpportunityList';
       export const renderList = (props) => renderToStaticMarkup(React.createElement(OpportunityList, {
@@ -189,4 +201,61 @@ test("sem mês escolhido vale para todos os meses, inclusive fechadas sem data",
   assert.ok(html.includes("Mostrando oportunidades de todos os meses."));
   assert.match(html, />Fechadas<span[^>]*>4<\/span>/);
   assert.match(html, /<option value="2026-08">Agosto de 2026<\/option>/);
+});
+
+test("etapa muda direto na lista: ganha, perdida com motivo e reaberta", () => {
+  const open = { ...base, id: "open", probability: 60, closedAt: undefined, lossReason: undefined };
+  const won = api.applyStageMove(open, "Fechado - Ganhou", undefined, "2026-12-15", "2026-12-15");
+  assert.equal(won.probability, 100);
+  assert.equal(won.closedAt, "2026-12-15");
+  assert.equal(won.lastInteractionAt, "2026-12-15");
+  assert.equal(won.stageHistory["Fechado - Ganhou"], "2026-12-15");
+  // Uma ganha pode virar perdida: guarda o motivo e a data da mudança.
+  const lost = api.applyStageMove(
+    { ...won, closedAt: "2026-12-01" },
+    "Fechado - Perdido",
+    "preço",
+    "2026-12-16",
+    "2026-12-16",
+  );
+  assert.equal(lost.probability, 0);
+  assert.equal(lost.lossReason, "preço");
+  assert.equal(lost.closedAt, "2026-12-16");
+  // Reaberta: sai a data de fechamento e o motivo, e a probabilidade volta à de uma oportunidade nova.
+  const reopened = api.applyStageMove(lost, "Negociação", undefined, "2026-12-17", "2026-12-17");
+  assert.equal(reopened.closedAt, undefined);
+  assert.equal(reopened.lossReason, undefined);
+  assert.equal(reopened.probability, api.REOPENED_PROBABILITY);
+  assert.equal(api.applyStageMove(open, "Proposta Enviada").probability, 60);
+});
+
+test("seletor de etapa vale também para fechadas e a perda pede só o motivo", () => {
+  const html = api.renderList({ opportunities: [records[4]] });
+  const select = html.match(/<select[^>]*aria-label="Etapa de [^"]*"[^>]*>/)[0];
+  assert.doesNotMatch(select, / disabled=""/);
+  const dialog = api.renderLossDialog({ opportunity: records[0] });
+  assert.ok(dialog.includes("Marcar como perdida"));
+  assert.ok(dialog.includes("Motivo da perda"));
+  assert.match(dialog, /<option value="preço">Preço<\/option>/);
+  assert.doesNotMatch(dialog, /name="nextStep"/);
+});
+
+test("formulário troca a base só para quem tem as duas", () => {
+  const maritime = {
+    ...base,
+    id: "mar",
+    businessUnit: "maritime_port",
+    segment: "Serviços Portuários",
+    service: "Apoio Portuário",
+  };
+  const manager = { role: "manager", sellerName: "Ana", allowedBusinessUnits: ["freight_projects", "maritime_port"] };
+  const html = api.renderForm({ initial: maritime, currentUser: manager });
+  assert.match(html, /<select[^>]*name="businessUnit"/);
+  assert.match(html, /<option value="maritime_port" selected="">/);
+  assert.ok(html.includes("Serviços Portuários"));
+  assert.ok(!html.includes(">Freight Forwarder<"));
+  const seller = { role: "seller", sellerName: "Ana", allowedBusinessUnits: ["freight_projects"] };
+  const sellerHtml = api.renderForm({ initial: { ...base, id: "frt" }, currentUser: seller });
+  assert.doesNotMatch(sellerHtml, /name="businessUnit"/);
+  assert.match(sellerHtml, /name="businessUnitLabel"[^>]*readOnly|readOnly[^>]*name="businessUnitLabel"/i);
 });

@@ -169,12 +169,10 @@ function OpportunityDetails({
             <Pencil size={16} aria-hidden="true" />
             Editar
           </button>
-          {!isClosed && (
-            <div className="flex items-center gap-2 text-sm text-stone-600">
-              Mudar etapa
-              <StageSelect opportunity={opportunity} onMove={onMove} label="Mudar etapa" />
-            </div>
-          )}
+          <div className="flex items-center gap-2 text-sm text-stone-600">
+            Mudar etapa
+            <StageSelect opportunity={opportunity} onMove={onMove} label="Mudar etapa" />
+          </div>
         </div>
       )}
 

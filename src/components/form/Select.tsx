@@ -3,8 +3,13 @@ import type React from "react";
 export function Select({
   label,
   options,
+  optionLabel,
   ...props
-}: React.SelectHTMLAttributes<HTMLSelectElement> & { label: string; options: string[] }) {
+}: React.SelectHTMLAttributes<HTMLSelectElement> & {
+  label: string;
+  options: string[];
+  optionLabel?: (value: string) => string;
+}) {
   return (
     <label className="block">
       <span className="mb-1 block text-xs font-bold uppercase tracking-normal text-stone-500">{label}</span>
@@ -14,7 +19,7 @@ export function Select({
       >
         {options.map((option) => (
           <option key={option} value={option}>
-            {option}
+            {optionLabel ? optionLabel(option) : option}
           </option>
         ))}
       </select>

@@ -69,11 +69,13 @@ export function AddOpportunityForm({
   defaultCurrency = "BRL",
 }: AddOpportunityFormProps) {
   const isManager = currentUser.role === "manager" || currentUser.role === "admin";
-  const selectedBusinessUnitLabel =
-    BUSINESS_UNITS.find((unit) => unit.id === selectedBusinessUnit)?.label ?? selectedBusinessUnit;
-  const availableSegments = BUSINESS_UNIT_SEGMENTS[selectedBusinessUnit];
+  // Uma cotação de frete pode virar marítima e vice-versa: quem tem as duas bases escolhe aqui.
+  const [businessUnit, setBusinessUnit] = useState<BusinessUnit>(initial?.businessUnit ?? selectedBusinessUnit);
+  const businessUnitOptions = BUSINESS_UNITS.filter((unit) => currentUser.allowedBusinessUnits?.includes(unit.id));
+  const businessUnitLabel = (id: string) => BUSINESS_UNITS.find((unit) => unit.id === id)?.label ?? id;
+  const availableSegments = BUSINESS_UNIT_SEGMENTS[businessUnit];
   const [selectedSegment, setSelectedSegment] = useState<OfficialSalesSegment>(
-    normalizeSegmentForBusinessUnit(initial?.segment, selectedBusinessUnit) ?? availableSegments[0],
+    normalizeSegmentForBusinessUnit(initial?.segment, businessUnit) ?? availableSegments[0],
   );
   const [opportunityId] = useState(() => initial?.id ?? `opp-${crypto.randomUUID()}`);
   const isSubmittingRef = useRef(false);
@@ -92,9 +94,9 @@ export function AddOpportunityForm({
   useEffect(() => {
     setSelectedSegment((current) => {
       if (availableSegments.includes(current)) return current;
-      return normalizeSegmentForBusinessUnit(initial?.segment, selectedBusinessUnit) ?? availableSegments[0];
+      return normalizeSegmentForBusinessUnit(initial?.segment, businessUnit) ?? availableSegments[0];
     });
-  }, [availableSegments, initial?.segment, selectedBusinessUnit]);
+  }, [availableSegments, initial?.segment, businessUnit]);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -132,7 +134,7 @@ export function AddOpportunityForm({
     }
     const opportunity: Opportunity = {
       id: opportunityId,
-      businessUnit: selectedBusinessUnit,
+      businessUnit,
       clientId: clientId || undefined,
       clientName,
       opportunityName: String(data.get("opportunityName")),
@@ -171,7 +173,26 @@ export function AddOpportunityForm({
   return (
     <form onSubmit={handleSubmit} aria-busy={isSubmitting} className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Base operacional" name="businessUnitLabel" value={selectedBusinessUnitLabel} readOnly />
+        {businessUnitOptions.length > 1 ? (
+          <div>
+            <Select
+              label="Base operacional"
+              name="businessUnit"
+              value={businessUnit}
+              onChange={(event) => setBusinessUnit(event.target.value as BusinessUnit)}
+              options={businessUnitOptions.map((unit) => unit.id)}
+              optionLabel={businessUnitLabel}
+            />
+            {initial && businessUnit !== initial.businessUnit && (
+              <p className="mt-1 text-xs text-stone-600">
+                Ao salvar, a oportunidade sai de {businessUnitLabel(initial.businessUnit)} e vai para esta base. Confira
+                o segmento e o serviço.
+              </p>
+            )}
+          </div>
+        ) : (
+          <Field label="Base operacional" name="businessUnitLabel" value={businessUnitLabel(businessUnit)} readOnly />
+        )}
         <ClientSelect
           name="clientId"
           defaultValue={
