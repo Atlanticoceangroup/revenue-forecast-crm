@@ -35,6 +35,13 @@ export function LoginScreen({ onLogin, initialError = "" }: LoginScreenProps) {
         className="w-full max-w-md rounded-lg border border-stone-200 bg-white p-6 shadow-soft"
       >
         <div className="mb-6 border-b border-stone-100 pb-5">
+          <img
+            src="/atlantic-ocean-logo.png"
+            alt="Atlantic Ocean"
+            width={604}
+            height={192}
+            className="mb-5 h-14 w-auto"
+          />
           <h1 className="text-2xl font-bold text-stone-900">Revenue Forecast CRM</h1>
           <p className="mt-2 text-sm text-stone-500">
             Gestores visualizam todo o funil. Vendedores acessam suas próprias oportunidades.

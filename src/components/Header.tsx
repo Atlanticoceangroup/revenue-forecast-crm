@@ -39,9 +39,19 @@ export function Header({
   return (
     <header className="border-b border-stone-200 bg-white md:sticky md:top-0 md:z-30">
       <div className="mx-auto flex max-w-[1440px] items-center gap-3 px-4 pt-3 sm:px-6">
-        <div className="flex min-w-0 flex-1 items-baseline gap-2">
-          <h1 className="truncate text-base font-bold tracking-tight text-stone-950 sm:text-lg">Atlantic Ocean</h1>
-          <span className="hidden truncate text-sm text-stone-600 sm:inline">Revenue Forecast CRM</span>
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <h1 className="flex min-w-0 items-center gap-3">
+            <img
+              src="/atlantic-ocean-logo.png"
+              alt="Atlantic Ocean"
+              width={604}
+              height={192}
+              className="h-9 w-auto shrink-0"
+            />
+            <span className="hidden truncate border-l border-stone-200 pl-3 text-sm text-stone-600 sm:inline">
+              Revenue Forecast CRM
+            </span>
+          </h1>
           {storageMode === "local" && (
             <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">
               Modo local
