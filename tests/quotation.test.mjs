@@ -142,34 +142,37 @@ test("formulário permite edição dos valores existentes e cards distinguem bru
   assert.ok(legacy.includes("Não informado"));
 });
 
-test("ex-vendedor fica fora dos rankings, mantendo o histórico e os totais", () => {
-  const formerSellerQuote = {
-    ...quotation,
-    seller: "Paulo Penna",
-    stage: "Fechado - Ganhou",
-    closedAt: "2026-11-04",
-  };
-  const card = api.renderList({ opportunities: [formerSellerQuote] });
-  const activeSellerQuote = { ...formerSellerQuote, seller: "Erik", fee: 80 };
-  const opportunities = [
-    formerSellerQuote,
-    activeSellerQuote,
-    { ...formerSellerQuote, stage: "Negociação" },
-    { ...activeSellerQuote, stage: "Negociação" },
-  ];
-  const dashboard = api.renderPanel({ opportunities });
-  assert.match(card, /Ex-vendedor/);
-  assert.doesNotMatch(card, /Paulo Penna/);
-  assert.doesNotMatch(dashboard, /Ex-vendedor|Paulo Penna/);
-  assert.match(dashboard, /Erik/);
-  const metrics = api.calculateDashboardMetrics(opportunities, "2026-11");
-  assert.deepEqual(metrics.wonRanking, [{ seller: "Erik", count: 1 }]);
-  assert.deepEqual(metrics.monthly.sellerRanking, [{ seller: "Erik", count: 1 }]);
-  assert.deepEqual(metrics.byCurrency[0].metrics.negotiationRanking, [{ seller: "Erik", value: 80 }]);
-  assert.equal(metrics.monthly.wonCount, 2);
-  assert.equal(metrics.byCurrency[0].monthly.wonRevenue, 270);
-  assert.equal(formerSellerQuote.seller, "Paulo Penna");
-});
+for (const formerSeller of ["Paulo Penna", "Carlos Cesario", "Carlos Cezário"]) {
+  test(`${formerSeller} fica fora dos rankings, mantendo o histórico e os totais`, () => {
+    const formerSellerQuote = {
+      ...quotation,
+      seller: formerSeller,
+      stage: "Fechado - Ganhou",
+      closedAt: "2026-11-04",
+    };
+    const card = api.renderList({ opportunities: [formerSellerQuote] });
+    const activeSellerQuote = { ...formerSellerQuote, seller: "Erik", fee: 80 };
+    const opportunities = [
+      formerSellerQuote,
+      activeSellerQuote,
+      { ...formerSellerQuote, stage: "Negociação" },
+      { ...activeSellerQuote, stage: "Negociação" },
+    ];
+    const dashboard = api.renderPanel({ opportunities });
+    assert.match(card, /Ex-vendedor/);
+    assert.ok(!card.includes(formerSeller));
+    assert.ok(!dashboard.includes(formerSeller));
+    assert.doesNotMatch(dashboard, /Ex-vendedor/);
+    assert.match(dashboard, /Erik/);
+    const metrics = api.calculateDashboardMetrics(opportunities, "2026-11");
+    assert.deepEqual(metrics.wonRanking, [{ seller: "Erik", count: 1 }]);
+    assert.deepEqual(metrics.monthly.sellerRanking, [{ seller: "Erik", count: 1 }]);
+    assert.deepEqual(metrics.byCurrency[0].metrics.negotiationRanking, [{ seller: "Erik", value: 80 }]);
+    assert.equal(metrics.monthly.wonCount, 2);
+    assert.equal(metrics.byCurrency[0].monthly.wonRevenue, 270);
+    assert.equal(formerSellerQuote.seller, formerSeller);
+  });
+}
 
 test("atalho para perda abre o formulário com etapa, motivo e valores da cotação", () => {
   const html = api.renderForm({
