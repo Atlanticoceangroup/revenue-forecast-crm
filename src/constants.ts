@@ -15,13 +15,7 @@ export const BUSINESS_UNITS: { id: BusinessUnit; label: string; shortLabel: stri
 
 export const DEFAULT_BUSINESS_UNIT: BusinessUnit = "freight_projects";
 
-export const DEFAULT_SELLERS = [
-  "Luiz Garcia",
-  "Leonardo Sgrancio",
-  "Erik de Oliveira",
-  "Mykaela Moreira",
-  "Carlos Cesario",
-];
+export const DEFAULT_SELLERS = ["Luiz Garcia", "Leonardo Sgrancio", "Erik de Oliveira", "Mykaela Moreira"];
 
 export const SELLERS = DEFAULT_SELLERS;
 

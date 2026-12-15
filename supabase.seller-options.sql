@@ -10,6 +10,5 @@ values
   ('seller', 'Luiz Garcia'),
   ('seller', 'Leonardo Sgrancio'),
   ('seller', 'Erik de Oliveira'),
-  ('seller', 'Mykaela Moreira'),
-  ('seller', 'Carlos Cesario')
+  ('seller', 'Mykaela Moreira')
 on conflict (option_type, name) do nothing;
