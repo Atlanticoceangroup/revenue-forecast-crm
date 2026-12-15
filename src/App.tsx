@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
-import { DEFAULT_BUSINESS_UNIT } from "./constants";
+import { BUSINESS_UNITS, DEFAULT_BUSINESS_UNIT } from "./constants";
 import { FiltersBar } from "./components/FiltersBar";
 import { PeriodReport } from "./components/PeriodReport";
 import { OpportunityList } from "./components/OpportunityList";
@@ -8,6 +8,7 @@ import { Header, type AppTab } from "./components/Header";
 import { LoginScreen } from "./components/LoginScreen";
 import { OpportunityModal } from "./components/OpportunityModal";
 import { ConfirmDialog } from "./components/ConfirmDialog";
+import { LossReasonDialog } from "./components/LossReasonDialog";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { exportOpportunitiesWorkbook } from "./utils/exportWorkbook";
 import {
@@ -22,11 +23,11 @@ import {
 } from "./services/opportunityRepository";
 import { useAuth } from "./hooks/useAuth";
 import { useOptionLists } from "./hooks/useOptionLists";
-import type { BusinessUnit, CurrentUser, Filters, FunnelStage, Opportunity, OptionLists } from "./types";
-import { closedWithin, todayIso } from "./utils/metrics";
+import type { BusinessUnit, CurrentUser, Filters, FunnelStage, LossReason, Opportunity, OptionLists } from "./types";
+import { closedWithin } from "./utils/metrics";
 import { closingMonths } from "./utils/panelMetrics";
 import { visibleOpportunitiesForUser } from "./utils/opportunityVisibility";
-import { opportunityLifecycle } from "./utils/opportunityLifecycle";
+import { applyStageMove } from "./utils/opportunityLifecycle";
 import type { QuickFilter } from "./utils/opportunityStatus";
 import { reportToday } from "./utils/reportingPeriod";
 
@@ -126,9 +127,13 @@ function AuthenticatedApp({
     [opportunities, selectedId],
   );
   const [modalMode, setModalMode] = useState<"view" | "edit" | "create">("view");
-  const [initialEditStage, setInitialEditStage] = useState<FunnelStage>();
   const [opportunityPendingDelete, setOpportunityPendingDelete] = useState<Opportunity | null>(null);
   const [exportError, setExportError] = useState("");
+  // Oportunidade marcada como perdida na lista, esperando o motivo.
+  const [pendingLossId, setPendingLossId] = useState<string | null>(null);
+  const pendingLoss = opportunities.find((opportunity) => opportunity.id === pendingLossId) ?? null;
+  // Aviso depois de salvar uma oportunidade em outra base, que some da base aberta.
+  const [baseNotice, setBaseNotice] = useState<{ name: string; businessUnit: BusinessUnit } | null>(null);
 
   const visibleOpportunities = useMemo(
     () => visibleOpportunitiesForUser(opportunities, currentUser, selectedBusinessUnit),
@@ -163,6 +168,7 @@ function AuthenticatedApp({
 
   function handleBusinessUnitChange(businessUnit: BusinessUnit) {
     setSelectedBusinessUnit(businessUnit);
+    setBaseNotice(null);
     setFilters((current) => ({ ...current, segment: "", service: "" }));
   }
 
@@ -181,27 +187,21 @@ function AuthenticatedApp({
       return;
     }
 
+    // Perdida só precisa do motivo: abre a janelinha em vez do formulário inteiro.
     if (stage === "Fechado - Perdido") {
-      setSelectedId(sourceOpportunity.id);
-      setInitialEditStage(stage);
-      setModalMode("edit");
+      setPendingLossId(sourceOpportunity.id);
       return;
     }
+    await saveStageMove(sourceOpportunity, stage);
+  }
 
-    const movedOpportunity: Opportunity = {
-      ...sourceOpportunity,
-      stage,
-      probability: stage === "Fechado - Ganhou" ? 100 : sourceOpportunity.probability,
-      lossReason: undefined,
-      lastInteractionAt: todayIso(),
-      ...opportunityLifecycle(sourceOpportunity, stage, sourceOpportunity.enteredAt),
-    };
-
+  async function saveStageMove(source: Opportunity, stage: FunnelStage, lossReason?: LossReason) {
+    const movedOpportunity = applyStageMove(source, stage, lossReason);
     await upsertOpportunity(movedOpportunity);
     setOpportunities((current) =>
-      current.map((opportunity) => (opportunity.id === id ? movedOpportunity : opportunity)),
+      current.map((opportunity) => (opportunity.id === movedOpportunity.id ? movedOpportunity : opportunity)),
     );
-    await recordStageMove(id, sourceOpportunity.stage, stage, currentUser).catch(logHistoryError);
+    await recordStageMove(source.id, source.stage, stage, currentUser).catch(logHistoryError);
   }
 
   async function handleSave(opportunity: Opportunity) {
@@ -210,9 +210,10 @@ function AuthenticatedApp({
     const savedOpportunity: Opportunity = {
       ...opportunity,
       createdAt: existing?.createdAt ?? opportunity.createdAt ?? (!existing ? new Date().toISOString() : undefined),
-      businessUnit: existing?.businessUnit ?? selectedBusinessUnit,
-      lastInteractionAt:
-        initialEditStage && existing?.stage !== opportunity.stage ? todayIso() : opportunity.lastInteractionAt,
+      // A base pode mudar no formulário (frete que vira marítimo e vice-versa), só para uma base liberada.
+      businessUnit: currentUser.allowedBusinessUnits.includes(opportunity.businessUnit)
+        ? opportunity.businessUnit
+        : (existing?.businessUnit ?? selectedBusinessUnit),
       seller:
         currentUser.role === "manager" || currentUser.role === "admin" ? opportunity.seller : currentUser.sellerName,
     };
@@ -228,8 +229,12 @@ function AuthenticatedApp({
         logHistoryError,
       );
     }
-    setSelectedId(isCreating ? null : savedOpportunity.id);
-    setInitialEditStage(undefined);
+    if (savedOpportunity.businessUnit !== selectedBusinessUnit) {
+      setSelectedId(null);
+      setBaseNotice({ name: savedOpportunity.opportunityName, businessUnit: savedOpportunity.businessUnit });
+    } else {
+      setSelectedId(isCreating ? null : savedOpportunity.id);
+    }
     setModalMode("view");
   }
 
@@ -249,7 +254,6 @@ function AuthenticatedApp({
 
   function openCreate() {
     setSelectedId(null);
-    setInitialEditStage(undefined);
     setModalMode("create");
   }
 
@@ -269,7 +273,6 @@ function AuthenticatedApp({
 
   function openDetails(opportunity: Opportunity) {
     setSelectedId(opportunity.id);
-    setInitialEditStage(undefined);
     setModalMode("view");
   }
 
@@ -301,7 +304,7 @@ function AuthenticatedApp({
         onTabChange={setActiveTab}
         listCount={boardOpportunities.length}
       />
-      {(showOfflineFallbackWarning || exportError) && (
+      {(showOfflineFallbackWarning || exportError || baseNotice) && (
         <div className="mx-auto max-w-[1440px] space-y-3 px-4 pt-4 sm:px-6">
           {showOfflineFallbackWarning && (
             <div
@@ -310,6 +313,29 @@ function AuthenticatedApp({
             >
               Não foi possível conectar ao Supabase agora. Exibindo dados locais, que podem estar desatualizados — evite
               exportar relatórios até a conexão voltar.
+            </div>
+          )}
+          {baseNotice && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-stone-300 bg-white px-4 py-3 text-sm text-stone-900"
+            >
+              <span>
+                <strong className="font-semibold">{baseNotice.name}</strong> agora está na base{" "}
+                {BUSINESS_UNITS.find((unit) => unit.id === baseNotice.businessUnit)?.shortLabel}.
+              </span>
+              <span className="flex gap-4">
+                <button
+                  type="button"
+                  onClick={() => handleBusinessUnitChange(baseNotice.businessUnit)}
+                  className="font-semibold underline"
+                >
+                  Ver nessa base
+                </button>
+                <button type="button" onClick={() => setBaseNotice(null)} className="text-stone-600 underline">
+                  Fechar
+                </button>
+              </span>
             </div>
           )}
           {exportError && (
@@ -375,10 +401,8 @@ function AuthenticatedApp({
         <OpportunityModal
           opportunity={selected}
           mode={modalMode}
-          initialStage={initialEditStage}
           onClose={() => {
             setSelectedId(null);
-            setInitialEditStage(undefined);
             setModalMode("view");
           }}
           onEdit={() => setModalMode("edit")}
@@ -392,6 +416,16 @@ function AuthenticatedApp({
           currentUser={currentUser}
           selectedBusinessUnit={selectedBusinessUnit}
           canEdit={selected ? canEditOpportunity(selected) : true}
+        />
+      )}
+      {pendingLoss && (
+        <LossReasonDialog
+          opportunity={pendingLoss}
+          onConfirm={async (reason) => {
+            await saveStageMove(pendingLoss, "Fechado - Perdido", reason);
+            setPendingLossId(null);
+          }}
+          onCancel={() => setPendingLossId(null)}
         />
       )}
       {opportunityPendingDelete && (

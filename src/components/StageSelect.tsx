@@ -10,12 +10,11 @@ interface StageSelectProps {
   label?: string;
 }
 
-// Muda a etapa direto da lista ou do detalhe. Oportunidades fechadas não voltam pelo seletor.
+// Muda a etapa direto da lista ou do detalhe, inclusive o resultado de uma fechada (ganhou, perdeu, reaberta).
 export function StageSelect({ opportunity, onMove, disabled = false, label }: StageSelectProps) {
   const [isMoving, setIsMoving] = useState(false);
   const [error, setError] = useState("");
   const movingRef = useRef(false);
-  const isClosed = opportunity.stage.startsWith("Fechado");
 
   async function handleChange(stage: FunnelStage) {
     if (movingRef.current || stage === opportunity.stage) return;
@@ -37,7 +36,7 @@ export function StageSelect({ opportunity, onMove, disabled = false, label }: St
       <select
         aria-label={label ?? `Etapa de ${opportunity.opportunityName}`}
         value={opportunity.stage}
-        disabled={isClosed || isMoving || disabled}
+        disabled={isMoving || disabled}
         onChange={(event) => void handleChange(event.target.value as FunnelStage)}
         className={`h-9 w-full max-w-[13rem] truncate rounded-full border px-3 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-950 disabled:cursor-default disabled:opacity-100 ${stageTone(
           opportunity.stage,
