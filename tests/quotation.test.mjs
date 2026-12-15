@@ -17,13 +17,18 @@ const result = await build({
       import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
       import { AddOpportunityForm } from './src/components/AddOpportunityForm';
-      import { OpportunityCard } from './src/components/OpportunityCard';
-      import { FunnelBoard } from './src/components/FunnelBoard';
-      import { DashboardMetrics } from './src/components/DashboardMetrics';
+      import { OpportunityList } from './src/components/OpportunityList';
+      import { MonthlyPanel } from './src/components/MonthlyPanel';
       export const renderForm = (props) => renderToStaticMarkup(React.createElement(AddOpportunityForm, props));
-      export const renderCard = (props) => renderToStaticMarkup(React.createElement(OpportunityCard, props));
-      export const renderBoard = (props) => renderToStaticMarkup(React.createElement(FunnelBoard, props));
-      export const renderDashboard = (props) => renderToStaticMarkup(React.createElement(DashboardMetrics, props));
+      export const renderList = (props) => renderToStaticMarkup(React.createElement(OpportunityList, {
+        quickFilter: 'all', onQuickFilterChange: () => {}, selectedMonth: '2026-11', onMonthChange: () => {},
+        hiddenClosedCount: 0, onOpen: () => {}, onMove: async () => {}, canExport: false, onExport: () => {},
+        ...props,
+      }));
+      export const renderPanel = (props) => renderToStaticMarkup(React.createElement(MonthlyPanel, {
+        selectedMonth: '2026-11', onMonthChange: () => {}, onShowList: () => {}, canExport: false, onExport: () => {},
+        ...props,
+      }));
     `,
     loader: "tsx",
     resolveDir: process.cwd(),
@@ -121,11 +126,12 @@ test("formulário permite edição dos valores existentes e cards distinguem bru
   assert.ok(html.includes('value="USD"'));
   assert.ok(html.includes('value="EUR"'));
   assert.doesNotMatch(html, /name="lossReason"/);
-  const card = api.renderCard({ opportunity: quotation, onOpen: () => {}, onMove: async () => {} });
-  assert.ok(card.includes("Fee Atlantic"));
-  assert.ok(card.includes("190,00"));
-  assert.ok(card.includes("2.349,00"));
-  const legacy = api.renderCard({ opportunity: { ...quotation, fee: null }, onOpen: () => {}, onMove: async () => {} });
+  const list = api.renderList({ opportunities: [quotation] });
+  assert.ok(list.includes("Fee Atlantic"));
+  assert.ok(list.includes("190,00"));
+  assert.ok(list.includes("Bruto BRL"));
+  assert.ok(list.includes("2.349,00"));
+  const legacy = api.renderList({ opportunities: [{ ...quotation, fee: null }] });
   assert.ok(legacy.includes("Não informado"));
 });
 
@@ -136,7 +142,7 @@ test("ex-vendedor fica fora dos rankings, mantendo o histórico e os totais", ()
     stage: "Fechado - Ganhou",
     closedAt: "2026-11-04",
   };
-  const card = api.renderCard({ opportunity: formerSellerQuote, onOpen: () => {}, onMove: async () => {} });
+  const card = api.renderList({ opportunities: [formerSellerQuote] });
   const activeSellerQuote = { ...formerSellerQuote, seller: "Erik", fee: 80 };
   const opportunities = [
     formerSellerQuote,
@@ -144,14 +150,11 @@ test("ex-vendedor fica fora dos rankings, mantendo o histórico e os totais", ()
     { ...formerSellerQuote, stage: "Negociação" },
     { ...activeSellerQuote, stage: "Negociação" },
   ];
-  const dashboard = api.renderDashboard({
-    opportunities,
-    selectedMonth: "2026-11",
-    onMonthChange: () => {},
-  });
+  const dashboard = api.renderPanel({ opportunities });
   assert.match(card, /Ex-vendedor/);
   assert.doesNotMatch(card, /Paulo Penna/);
   assert.doesNotMatch(dashboard, /Ex-vendedor|Paulo Penna/);
+  assert.match(dashboard, /Erik/);
   const metrics = api.calculateDashboardMetrics(opportunities, "2026-11");
   assert.deepEqual(metrics.wonRanking, [{ seller: "Erik", count: 1 }]);
   assert.deepEqual(metrics.monthly.sellerRanking, [{ seller: "Erik", count: 1 }]);
@@ -283,16 +286,8 @@ test("lista reúne BRL, USD e EUR preservando restrições de vendedor e base", 
     visible.map((item) => item.id),
     ["quote-1", "usd", "eur", "legacy"],
   );
-  const board = api.renderBoard({
-    opportunities: visible,
-    selectedStage: "",
-    selectedMonth: "2026-12",
-    onMonthChange: () => {},
-    hiddenClosedCount: 2,
-    onOpen: () => {},
-    onMove: async () => {},
-  });
-  assert.match(board, /Mês de fechamento/);
+  const board = api.renderList({ opportunities: visible, selectedMonth: "2026-12", hiddenClosedCount: 2 });
+  assert.match(board, /Ganhas e perdidas aparecem no mês em que foram fechadas/);
   assert.match(board, /value="2026-12"/);
   assert.match(board, /2 oportunidades encerradas ficaram fora do mês selecionado/);
   for (const label of ["Cliente USD", "Cliente EUR", "Cliente legado", "BRL", "USD", "EUR", "4 oportunidades"])
@@ -303,24 +298,23 @@ test("lista reúne BRL, USD e EUR preservando restrições de vendedor e base", 
   );
   assert.deepEqual(api.visibleOpportunitiesForUser(records, user, "maritime_port"), []);
   assert.deepEqual(api.visibleOpportunitiesForUser(records, null, "freight_projects"), []);
-  const html = api.renderDashboard({ opportunities: visible, selectedMonth: "2026-11", onMonthChange: () => {} });
-  const cards = [...html.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/g)].map((match) => match[1]);
-  const total = cards.find((card) => card.includes("Total de oportunidades"));
-  const openFee = cards.find((card) => card.includes("Fee em aberto"));
-  const forecast = cards.find((card) => card.includes("Forecast do fee"));
+  const html = api.renderPanel({ opportunities: visible });
   assert.ok(!html.includes("Moeda dos indicadores"));
   assert.ok(!html.includes("<select"));
-  assert.ok(total.includes(">4</strong>"));
-  assert.ok(total.includes("Todas as moedas"));
+  assert.match(html, />4<\/span><span[^>]*>Oportunidades abertas hoje/);
+  // Uma linha por moeda: fee em aberto e previsão (fee × probabilidade) lado a lado, sem conversão.
+  const currencyRows = new Map(
+    [...html.matchAll(/<tr><td[^>]*>(BRL|USD|EUR)<\/td>([\s\S]*?)<\/tr>/g)].map((match) => [match[1], match[2]]),
+  );
   for (const [currency, fee, weighted] of [
     ["BRL", "380,00", "190,00"],
     ["USD", "200,00", "100,00"],
     ["EUR", "300,00", "150,00"],
   ]) {
-    assert.ok(openFee.includes(fee));
-    assert.ok(openFee.includes(currency));
-    assert.ok(forecast.includes(weighted));
-    assert.ok(forecast.includes(currency));
+    const row = currencyRows.get(currency);
+    assert.ok(row, currency);
+    assert.ok(row.includes(fee), `${currency} fee em aberto`);
+    assert.ok(row.includes(weighted), `${currency} previsão`);
   }
 });
 
@@ -413,17 +407,18 @@ test("indicadores e gestão mensal contam todas as moedas sem misturar receitas 
       ["EUR", 0, 800, 800, 0],
     ],
   );
-  const html = api.renderDashboard({ opportunities: records, selectedMonth: "2026-11", onMonthChange: () => {} });
-  assert.ok(html.includes("1 oportunidades sem fee informado"));
-  for (const currency of ["BRL", "USD", "EUR"]) assert.ok(html.includes(`Fee em negociação · ${currency}`));
+  const html = api.renderPanel({ opportunities: records });
+  assert.ok(html.includes("1 oportunidade está sem fee e fica fora destes totais"));
+  for (const currency of ["BRL", "USD", "EUR"]) assert.match(html, new RegExp(`<tr><td[^>]*>${currency}</td>`));
+  // Fee ganho no mês não soma ganhos de outros meses: o ganho em EUR de outubro fica fora de novembro.
+  assert.doesNotMatch(html, /800,00/);
   const empty = api.calculateDashboardMetrics([], "2026-11");
   assert.equal(empty.winRate, 0);
   assert.equal(empty.avgConversionDays, 0);
   assert.equal(empty.monthly.winRate, 0);
   assert.deepEqual(empty.wonRanking, []);
-  assert.doesNotThrow(() =>
-    api.renderDashboard({ opportunities: [], selectedMonth: "2026-11", onMonthChange: () => {} }),
-  );
+  assert.doesNotThrow(() => api.renderPanel({ opportunities: [] }));
+  assert.doesNotThrow(() => api.renderList({ opportunities: [] }));
 });
 
 test("Excel exporta todas as moedas juntas e mantém totais financeiros separados", async () => {

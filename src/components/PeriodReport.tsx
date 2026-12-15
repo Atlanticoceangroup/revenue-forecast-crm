@@ -77,16 +77,15 @@ export function PeriodReport({ opportunities, businessUnit, generatedBy, canExpo
   }
 
   return (
-    <section aria-labelledby="period-report-title" className="mx-auto max-w-[1800px] px-4 pt-5 sm:px-6">
-      <div className="rounded-xl border border-stone-200 bg-white p-4 shadow-soft sm:p-5">
+    <section aria-labelledby="period-report-title">
+      <div className="rounded-lg border border-stone-200 bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 id="period-report-title" className="text-lg font-bold text-stone-950">
               Relatório por período
             </h2>
             <p className="mt-1 text-sm text-stone-500">
-              Criação, propostas e fechamentos por suas respectivas datas. Considera a base e os filtros de vendedor,
-              etapa, segmento, serviço e busca acima.
+              Criação, propostas e fechamentos por suas respectivas datas. Considera a base, a busca e os filtros acima.
             </p>
           </div>
           {canExport && (

@@ -80,15 +80,3 @@ export const LOSS_REASONS: LossReason[] = [
   "prazo",
   "outro",
 ];
-
-export const STAGE_COLORS: Record<FunnelStage, string> = {
-  Prospecção: "bg-sky-500",
-  "Lead Identificado": "bg-cyan-500",
-  "Contato Realizado": "bg-teal-500",
-  "Reunião Agendada": "bg-emerald-500",
-  "Diagnóstico / Qualificação": "bg-lime-600",
-  "Proposta Enviada": "bg-amber-500",
-  Negociação: "bg-orange-500",
-  "Fechado - Ganhou": "bg-green-600",
-  "Fechado - Perdido": "bg-rose-600",
-};
