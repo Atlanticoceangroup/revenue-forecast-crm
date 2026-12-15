@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { DEFAULT_BUSINESS_UNIT } from "./constants";
-import { DashboardMetrics } from "./components/DashboardMetrics";
 import { FiltersBar } from "./components/FiltersBar";
 import { PeriodReport } from "./components/PeriodReport";
-import { FunnelBoard } from "./components/FunnelBoard";
-import { Header } from "./components/Header";
+import { OpportunityList } from "./components/OpportunityList";
+import { MonthlyPanel } from "./components/MonthlyPanel";
+import { Header, type AppTab } from "./components/Header";
 import { LoginScreen } from "./components/LoginScreen";
 import { OpportunityModal } from "./components/OpportunityModal";
 import { ConfirmDialog } from "./components/ConfirmDialog";
@@ -26,6 +26,7 @@ import type { BusinessUnit, CurrentUser, Filters, FunnelStage, Opportunity, Opti
 import { todayIso } from "./utils/metrics";
 import { visibleOpportunitiesForUser } from "./utils/opportunityVisibility";
 import { opportunityLifecycle } from "./utils/opportunityLifecycle";
+import type { QuickFilter } from "./utils/opportunityStatus";
 import { reportToday } from "./utils/reportingPeriod";
 
 function App() {
@@ -112,9 +113,16 @@ function AuthenticatedApp({
   showOfflineFallbackWarning,
   onSignOut,
 }: AuthenticatedAppProps) {
+  const [activeTab, setActiveTab] = useState<AppTab>("list");
+  const [quickFilter, setQuickFilter] = useState<QuickFilter>("all");
   const [selectedMonth, setSelectedMonth] = useState(() => reportToday().slice(0, 7));
   const [filters, setFilters] = useState<Filters>({ seller: "", stage: "", segment: "", service: "", search: "" });
-  const [selected, setSelected] = useState<Opportunity | null>(null);
+  // Guarda só o id: depois de salvar ou mudar a etapa, o detalhe aberto mostra a versão nova.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = useMemo(
+    () => opportunities.find((opportunity) => opportunity.id === selectedId) ?? null,
+    [opportunities, selectedId],
+  );
   const [modalMode, setModalMode] = useState<"view" | "edit" | "create">("view");
   const [initialEditStage, setInitialEditStage] = useState<FunnelStage>();
   const [opportunityPendingDelete, setOpportunityPendingDelete] = useState<Opportunity | null>(null);
@@ -174,7 +182,7 @@ function AuthenticatedApp({
     }
 
     if (stage === "Fechado - Perdido") {
-      setSelected(sourceOpportunity);
+      setSelectedId(sourceOpportunity.id);
       setInitialEditStage(stage);
       setModalMode("edit");
       return;
@@ -220,7 +228,7 @@ function AuthenticatedApp({
         logHistoryError,
       );
     }
-    setSelected(isCreating ? null : savedOpportunity);
+    setSelectedId(isCreating ? null : savedOpportunity.id);
     setInitialEditStage(undefined);
     setModalMode("view");
   }
@@ -235,40 +243,66 @@ function AuthenticatedApp({
     await deleteOpportunity(opportunityPendingDelete.id);
     setOpportunities((current) => current.filter((item) => item.id !== opportunityPendingDelete.id));
     setOpportunityPendingDelete(null);
-    setSelected(null);
+    setSelectedId(null);
     setModalMode("view");
   }
 
   function openCreate() {
-    setSelected(null);
+    setSelectedId(null);
     setInitialEditStage(undefined);
     setModalMode("create");
   }
+
+  const canExport = currentUser.role === "admin" || currentUser.role === "manager";
+
+  function handleExport() {
+    if (!canExport) return;
+    void exportOpportunitiesWorkbook({
+      opportunities: visibleOpportunities,
+      businessUnit: selectedBusinessUnit,
+      selectedMonth,
+      generatedBy: currentUser.name,
+    }).catch(() => {
+      setExportError("Não foi possível gerar a planilha. Tente novamente.");
+    });
+  }
+
+  function openDetails(opportunity: Opportunity) {
+    setSelectedId(opportunity.id);
+    setInitialEditStage(undefined);
+    setModalMode("view");
+  }
+
+  function showListWith(filter: QuickFilter) {
+    setQuickFilter(filter);
+    setActiveTab("list");
+  }
+
+  const filtersBar = (
+    <FiltersBar
+      filters={filters}
+      onChange={setFilters}
+      optionLists={optionLists}
+      currentUser={currentUser}
+      selectedBusinessUnit={selectedBusinessUnit}
+    />
+  );
 
   return (
     <div className="min-h-screen bg-stone-100">
       <Header
         onAdd={openCreate}
-        onExport={() => {
-          if (currentUser.role === "admin" || currentUser.role === "manager") {
-            void exportOpportunitiesWorkbook({
-              opportunities: visibleOpportunities,
-              businessUnit: selectedBusinessUnit,
-              selectedMonth,
-              generatedBy: currentUser.name,
-            }).catch(() => {
-              setExportError("Não foi possível gerar a planilha. Tente novamente.");
-            });
-          }
-        }}
         storageMode={isSupabaseConfigured ? "cloud" : "local"}
         currentUser={currentUser}
         selectedBusinessUnit={selectedBusinessUnit}
         onBusinessUnitChange={handleBusinessUnitChange}
         onSignOut={onSignOut}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        listCount={boardOpportunities.length}
       />
       {(showOfflineFallbackWarning || exportError) && (
-        <div className="mx-auto max-w-[1800px] space-y-3 px-4 pt-4 sm:px-6">
+        <div className="mx-auto max-w-[1440px] space-y-3 px-4 pt-4 sm:px-6">
           {showOfflineFallbackWarning && (
             <div
               role="alert"
@@ -291,42 +325,49 @@ function AuthenticatedApp({
           )}
         </div>
       )}
-      <DashboardMetrics
-        opportunities={visibleOpportunities}
-        selectedMonth={selectedMonth}
-        onMonthChange={handleMonthChange}
-      />
-      <FiltersBar
-        filters={filters}
-        onChange={setFilters}
-        optionLists={optionLists}
-        currentUser={currentUser}
-        selectedBusinessUnit={selectedBusinessUnit}
-      />
-      <PeriodReport
-        opportunities={filteredOpportunities}
-        businessUnit={selectedBusinessUnit}
-        generatedBy={currentUser.name}
-        canExport={currentUser.role === "admin" || currentUser.role === "manager"}
-      />
-      <FunnelBoard
-        key={JSON.stringify([selectedBusinessUnit, selectedMonth, filters])}
-        opportunities={boardOpportunities}
-        selectedStage={filters.stage}
-        selectedMonth={selectedMonth}
-        onMonthChange={handleMonthChange}
-        hiddenClosedCount={filteredOpportunities.length - boardOpportunities.length}
-        onOpen={(opportunity) => {
-          setSelected(opportunity);
-          setInitialEditStage(undefined);
-          setModalMode("view");
-        }}
-        onMove={handleMove}
-      />
-      <footer className="mx-auto max-w-[1800px] px-4 pb-8 text-xs text-stone-500 sm:px-6">
-        Integração pronta: configure as variáveis do Supabase em <code>.env</code> para colaboração na nuvem. A
-        exportação de planilha fica restrito a administradores e gestores.
-        <span className="mt-2 block font-semibold text-stone-400">Atlantic Ocean Services 2026</span>
+      <main className="mx-auto max-w-[1440px] space-y-4 px-4 py-5 sm:px-6">
+        {activeTab === "list" && (
+          <>
+            {filtersBar}
+            <OpportunityList
+              key={JSON.stringify([selectedBusinessUnit, selectedMonth, filters])}
+              opportunities={boardOpportunities}
+              quickFilter={quickFilter}
+              onQuickFilterChange={setQuickFilter}
+              selectedMonth={selectedMonth}
+              onMonthChange={handleMonthChange}
+              hiddenClosedCount={filteredOpportunities.length - boardOpportunities.length}
+              onOpen={openDetails}
+              onMove={handleMove}
+              canExport={canExport}
+              onExport={handleExport}
+            />
+          </>
+        )}
+        {activeTab === "panel" && (
+          <MonthlyPanel
+            opportunities={visibleOpportunities}
+            selectedMonth={selectedMonth}
+            onMonthChange={handleMonthChange}
+            onShowList={showListWith}
+            canExport={canExport}
+            onExport={handleExport}
+          />
+        )}
+        {activeTab === "reports" && (
+          <>
+            {filtersBar}
+            <PeriodReport
+              opportunities={filteredOpportunities}
+              businessUnit={selectedBusinessUnit}
+              generatedBy={currentUser.name}
+              canExport={canExport}
+            />
+          </>
+        )}
+      </main>
+      <footer className="mx-auto max-w-[1440px] px-4 pb-8 text-xs text-stone-600 sm:px-6">
+        Atlantic Ocean Services
       </footer>
       {(selected || modalMode === "create") && (
         <OpportunityModal
@@ -334,13 +375,14 @@ function AuthenticatedApp({
           mode={modalMode}
           initialStage={initialEditStage}
           onClose={() => {
-            setSelected(null);
+            setSelectedId(null);
             setInitialEditStage(undefined);
             setModalMode("view");
           }}
           onEdit={() => setModalMode("edit")}
           onSave={handleSave}
           onDelete={handleDeleteOpportunity}
+          onMove={handleMove}
           optionLists={optionLists}
           onAddOption={onAddOption}
           onAddClient={onAddClient}

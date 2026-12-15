@@ -1,0 +1,173 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createRequire } from "node:module";
+import { build } from "esbuild";
+
+const require = createRequire(import.meta.url);
+const result = await build({
+  stdin: {
+    contents: `
+      export * from './src/utils/opportunityStatus';
+      export * from './src/utils/panelMetrics';
+      import React from 'react';
+      import { renderToStaticMarkup } from 'react-dom/server';
+      import { OpportunityList } from './src/components/OpportunityList';
+      export const renderList = (props) => renderToStaticMarkup(React.createElement(OpportunityList, {
+        quickFilter: 'all', onQuickFilterChange: () => {}, selectedMonth: '2026-12', onMonthChange: () => {},
+        hiddenClosedCount: 0, onOpen: () => {}, onMove: async () => {}, canExport: false, onExport: () => {},
+        ...props,
+      }));
+    `,
+    loader: "tsx",
+    resolveDir: process.cwd(),
+  },
+  bundle: true,
+  platform: "node",
+  format: "cjs",
+  packages: "external",
+  write: false,
+  define: {
+    "import.meta.env": JSON.stringify({ VITE_SUPABASE_URL: "", VITE_SUPABASE_ANON_KEY: "" }),
+  },
+});
+const mod = { exports: {} };
+new Function("require", "module", "exports", result.outputFiles[0].text)(require, mod, mod.exports);
+const api = mod.exports;
+
+// "Sem interação" é contado a partir de hoje; as datas dos casos são relativas a hoje.
+function daysAgo(days) {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() - days);
+  return date.toISOString().slice(0, 10);
+}
+const today = daysAgo(0);
+
+const base = {
+  businessUnit: "freight_projects",
+  clientName: "Cliente",
+  opportunityName: "Cotação",
+  segment: "Projetos",
+  service: "Carga Projeto",
+  seller: "Ana",
+  value: 1000,
+  fee: 100,
+  currency: "BRL",
+  probability: 50,
+  enteredAt: "2026-11-01",
+  lastInteractionAt: daysAgo(1),
+  nextActionDate: daysAgo(-3),
+  nextStep: "Ligar para o cliente",
+  source: "inbound",
+  leadType: "Nets",
+  stage: "Negociação",
+  priority: "alta",
+  temperature: "quente",
+  stageHistory: {},
+};
+
+const records = [
+  { ...base, id: "upcoming", clientName: "Próxima" },
+  { ...base, id: "late", clientName: "Atrasada", nextActionDate: daysAgo(5), lastInteractionAt: daysAgo(10) },
+  { ...base, id: "no-next", clientName: "Sem ação", nextActionDate: undefined, fee: null },
+  { ...base, id: "text-no-next", clientName: "Texto", nextStep: "Sem próxima ação definida" },
+  {
+    ...base,
+    id: "won",
+    clientName: "Ganha",
+    stage: "Fechado - Ganhou",
+    closedAt: "2026-12-03",
+    enteredAt: "2026-11-23",
+    seller: "Bruno",
+    currency: "USD",
+    fee: 300,
+  },
+  {
+    ...base,
+    id: "lost",
+    clientName: "Perdida",
+    stage: "Fechado - Perdido",
+    closedAt: "2026-12-05",
+    enteredAt: "2026-11-15",
+    lossReason: "preço",
+  },
+  { ...base, id: "former", clientName: "Antigo", seller: "Paulo Penna" },
+];
+
+test("filtros rápidos usam o mesmo critério do painel", () => {
+  const ids = (filter) =>
+    records.filter((record) => api.matchesQuickFilter(record, filter, today)).map((record) => record.id);
+  assert.deepEqual(ids("overdue"), ["late"]);
+  assert.deepEqual(ids("noNextAction"), ["no-next", "text-no-next"]);
+  assert.deepEqual(ids("stalled"), ["late"]);
+  assert.deepEqual(ids("noFee"), ["no-next"]);
+  assert.deepEqual(ids("closed"), ["won", "lost"]);
+  assert.equal(ids("all").length, records.length);
+});
+
+test("lista põe atrasadas primeiro e fechadas por último", () => {
+  const order = api.sortForFollowUp(records, today).map((record) => record.id);
+  assert.equal(order[0], "late");
+  assert.deepEqual(order.slice(1, 3).sort(), ["no-next", "text-no-next"]);
+  assert.deepEqual(order.slice(-2), ["lost", "won"]);
+});
+
+test("próxima ação explica atraso, falta de ação e resultado", () => {
+  const late = api.describeFollowUp(records[1], today);
+  assert.equal(late.overdue, "Atrasada há 5 dias");
+  assert.equal(late.stalled, "Sem interação há 10 dias");
+  assert.ok(late.needsAction);
+  const none = api.describeFollowUp(records[2], today);
+  assert.equal(none.date, "Sem próxima ação");
+  assert.equal(none.text, "Defina o próximo passo");
+  const lost = api.describeFollowUp(records[5], today);
+  assert.equal(lost.text, "Perdida: preço");
+  assert.match(lost.date, /^Fechada em /);
+  assert.equal(api.pluralDays(1), "1 dia");
+});
+
+test("painel por responsável soma só o mês e deixa o ex-vendedor de fora", () => {
+  const rows = api.summarizeBySeller(records, "2026-12");
+  assert.deepEqual(
+    rows.map((row) => row.seller),
+    ["Bruno", "Ana"],
+  );
+  const ana = rows.find((row) => row.seller === "Ana");
+  assert.equal(ana.openCount, 4);
+  assert.deepEqual(ana.openFee, { BRL: 300 });
+  assert.equal(ana.openWithoutFee, 1);
+  assert.equal(ana.stalled, 1);
+  assert.equal(ana.lost, 1);
+  const bruno = rows.find((row) => row.seller === "Bruno");
+  assert.equal(bruno.won, 1);
+  assert.deepEqual(bruno.wonFee, { USD: 300 });
+  assert.deepEqual(
+    api.summarizeBySeller(records, "2026-11").map((row) => row.won + row.lost),
+    [0],
+  );
+});
+
+test("funil, motivos de perda e ciclo médio do mês", () => {
+  const negotiation = api.summarizeByStage(records).find((row) => row.stage === "Negociação");
+  assert.equal(negotiation.openCount, 5);
+  assert.deepEqual(negotiation.openFee, { BRL: 400 });
+  assert.equal(negotiation.advanced, null);
+  assert.deepEqual(api.summarizeLossReasons(records, "2026-12"), [{ reason: "preço", count: 1, fee: { BRL: 100 } }]);
+  assert.equal(api.averageCycleDays(records, "2026-12"), 15);
+  assert.equal(api.averageCycleDays(records, "2026-10"), null);
+  assert.deepEqual(api.addAmounts([{ BRL: 0.1 }, { BRL: 0.2, EUR: 5 }]), { BRL: 0.3, EUR: 5 });
+  // Intl separa moeda e número com espaço não separável.
+  assert.equal(api.currencySentence({ USD: 300, BRL: 100 }).replace(/\s/g, " "), "BRL 100,00, USD 300,00");
+  assert.equal(api.monthLabel("2026-12"), "dezembro de 2026");
+});
+
+test("lista mostra contagens dos filtros e marca a próxima ação atrasada", () => {
+  const html = api.renderList({ opportunities: records });
+  assert.match(html, /aria-pressed="true"[^>]*>Todas<span[^>]*>7<\/span>/);
+  assert.match(html, />Atrasadas<span[^>]*>1<\/span>/);
+  assert.match(html, />Sem próxima ação<span[^>]*>2<\/span>/);
+  assert.ok(html.includes("Atrasada há 5 dias"));
+  assert.ok(html.includes("7 oportunidades, ordenadas pela próxima ação."));
+  const filtered = api.renderList({ opportunities: records, quickFilter: "overdue" });
+  assert.ok(filtered.includes("1 oportunidade, ordenadas pela próxima ação."));
+  assert.ok(!filtered.includes(">Próxima<"));
+});
