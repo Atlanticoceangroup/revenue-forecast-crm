@@ -11,6 +11,7 @@ import {
   averageCycleDays,
   closedInMonth,
   monthLabel,
+  type CurrencyAmounts,
   summarizeBySeller,
   summarizeByStage,
   summarizeLossReasons,
@@ -25,8 +26,6 @@ interface MonthlyPanelProps {
   canExport: boolean;
   onExport: () => void;
 }
-
-const amountFormat = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function MonthlyPanel({
   opportunities,
@@ -53,6 +52,8 @@ export function MonthlyPanel({
       (isOpenOpportunity(opportunity) || closedInMonth(opportunity, selectedMonth)),
   ).length;
   const month = monthLabel(selectedMonth);
+  const fromCurrencies = (pick: (group: (typeof metrics.byCurrency)[number]) => number): CurrencyAmounts =>
+    Object.fromEntries(metrics.byCurrency.map((group) => [group.currency, pick(group)]));
 
   return (
     <section aria-label="Painel do mês" className="space-y-6">
@@ -81,79 +82,72 @@ export function MonthlyPanel({
         )}
       </div>
 
-      <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-stone-200 bg-white sm:grid-cols-3 lg:grid-cols-5">
-        <Stat value={closedCount ? percent(metrics.monthly.winRate) : "—"}>
-          Taxa de ganho em {month}
-          <br />
-          {closedCount ? `${wonCount} de ${closedCount} fechadas` : "Nenhuma fechada"}
-        </Stat>
-        <Stat value={String(openCount)}>Oportunidades abertas hoje</Stat>
-        <Stat value={cycle === null ? "—" : `${Math.round(cycle)} dias`}>Ciclo médio das fechadas no mês</Stat>
-        <Stat
-          value={String(metrics.withoutNextAction)}
-          attention={metrics.withoutNextAction > 0}
+      <CardGroup title={`Resultado de ${month}`} hint="Oportunidades ganhas e perdidas com data de fechamento no mês.">
+        <Card
+          title="Fee ganho"
+          tone="positive"
+          money
+          note={`${countLabel(wonCount, "oportunidade ganha", "oportunidades ganhas")} no mês.`}
+        >
+          <CurrencyLines amounts={fromCurrencies((group) => group.monthly.wonRevenue)} />
+        </Card>
+        <Card
+          title="Fee perdido"
+          tone="negative"
+          money
+          note={`${countLabel(lostCount, "oportunidade perdida", "oportunidades perdidas")} no mês.`}
+        >
+          <CurrencyLines amounts={fromCurrencies((group) => group.monthly.lostRevenue)} />
+        </Card>
+        <Card
+          title="Taxa de ganho"
+          note={closedCount ? `${wonCount} de ${closedCount} fechadas no mês foram ganhas.` : "Nenhuma fechada no mês."}
+        >
+          {closedCount ? percent(metrics.monthly.winRate) : "—"}
+        </Card>
+        <Card title="Ciclo médio" note="Dias, em média, da entrada no funil até o fechamento.">
+          {cycle === null ? "—" : `${Math.round(cycle)} dias`}
+        </Card>
+      </CardGroup>
+
+      <CardGroup title="Carteira hoje" hint="Oportunidades abertas agora, de qualquer mês.">
+        <Card
+          title="Fee em aberto"
+          money
+          note={`${countLabel(openCount, "oportunidade aberta", "oportunidades abertas")} hoje.`}
+        >
+          <CurrencyLines amounts={fromCurrencies((group) => group.metrics.openRevenue)} />
+        </Card>
+        <Card title="Previsão" money note="Fee em aberto vezes a probabilidade de cada oportunidade.">
+          <CurrencyLines amounts={fromCurrencies((group) => group.metrics.weightedForecast)} />
+        </Card>
+        <Card
+          title="Sem próxima ação"
+          tone={metrics.withoutNextAction ? "attention" : undefined}
+          note="Abertas sem data ou sem próximo passo definido."
           onClick={() => onShowList("noNextAction")}
         >
-          Sem próxima ação
-        </Stat>
-        <Stat
-          value={String(metrics.stalledOverSeven)}
-          attention={metrics.stalledOverSeven > 0}
+          {metrics.withoutNextAction}
+        </Card>
+        <Card
+          title="Sem interação há +7 dias"
+          tone={metrics.stalledOverSeven ? "attention" : undefined}
+          note="Abertas sem contato registrado há mais de uma semana."
           onClick={() => onShowList("stalled")}
         >
-          Sem interação há mais de 7 dias
-        </Stat>
-      </div>
+          {metrics.stalledOverSeven}
+        </Card>
+      </CardGroup>
 
-      <Block title="Valores por moeda">
-        <Table minWidth="640px">
-          <thead>
-            <tr>
-              <Th width="12%">Moeda</Th>
-              <Th width="22%" right>
-                Fee ganho no mês
-              </Th>
-              <Th width="22%" right>
-                Fee perdido no mês
-              </Th>
-              <Th width="22%" right>
-                Fee em aberto hoje
-              </Th>
-              <Th width="22%" right>
-                Previsão (fee × probabilidade)
-              </Th>
-            </tr>
-          </thead>
-          <tbody>
-            {metrics.byCurrency.map((group) => (
-              <tr key={group.currency}>
-                <Td strong>{group.currency}</Td>
-                <Td right tone="positive">
-                  {amount(group.monthly.wonRevenue)}
-                </Td>
-                <Td right tone="negative">
-                  {amount(group.monthly.lostRevenue)}
-                </Td>
-                <Td right>{amount(group.metrics.openRevenue)}</Td>
-                <Td right>{amount(group.metrics.weightedForecast)}</Td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-        {missingFee > 0 && (
-          <p className="text-sm text-stone-600">
-            {missingFee} {missingFee === 1 ? "oportunidade está" : "oportunidades estão"} sem fee e{" "}
-            {missingFee === 1 ? "fica" : "ficam"} fora destes totais.{" "}
-            <button
-              type="button"
-              onClick={() => onShowList("noFee")}
-              className="font-semibold text-stone-900 underline"
-            >
-              Ver quais
-            </button>
-          </p>
-        )}
-      </Block>
+      {missingFee > 0 && (
+        <p className="-mt-2 text-sm text-stone-600">
+          {missingFee} {missingFee === 1 ? "oportunidade está" : "oportunidades estão"} sem fee e{" "}
+          {missingFee === 1 ? "fica" : "ficam"} fora dos valores acima.{" "}
+          <button type="button" onClick={() => onShowList("noFee")} className="font-semibold text-stone-900 underline">
+            Ver quais
+          </button>
+        </p>
+      )}
 
       <Block title="Por responsável">
         {sellers.length ? (
@@ -315,37 +309,62 @@ export function MonthlyPanel({
   );
 }
 
-function Stat({
-  value,
+function CardGroup({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
+  return (
+    <div className="space-y-2">
+      <div>
+        <h2 className="text-base font-semibold text-stone-950">{title}</h2>
+        <p className="text-[13px] text-stone-600">{hint}</p>
+      </div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>
+    </div>
+  );
+}
+
+const CARD_TONES = {
+  positive: "text-emerald-800",
+  negative: "text-red-800",
+  attention: "text-amber-800",
+};
+
+function Card({
+  title,
+  note,
   children,
-  attention = false,
+  tone,
+  money = false,
   onClick,
 }: {
-  value: string;
+  title: string;
+  note: string;
   children: ReactNode;
-  attention?: boolean;
+  tone?: keyof typeof CARD_TONES;
+  money?: boolean;
   onClick?: () => void;
 }) {
-  const content = (
-    <>
-      <span className={`block text-xl font-bold tabular-nums ${attention ? "text-amber-800" : "text-stone-950"}`}>
-        {value}
-      </span>
-      <span className="block text-[13px] leading-snug text-stone-600">{children}</span>
-      {onClick && <span className="mt-1 block text-xs font-semibold text-stone-900 underline">Ver na lista</span>}
-    </>
-  );
-  const frame = "-mb-px -mr-px border-b border-r border-stone-200 px-4 py-3 text-left";
-  return onClick ? (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`${frame} hover:bg-stone-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-stone-950`}
+  return (
+    <article
+      className={`flex min-w-0 flex-col rounded-lg border border-stone-200 bg-white p-4 ${money ? "col-span-2 sm:col-span-1" : ""}`}
     >
-      {content}
-    </button>
-  ) : (
-    <div className={frame}>{content}</div>
+      <h3 className="text-sm font-semibold text-stone-700">{title}</h3>
+      <div
+        className={`mt-2 font-bold leading-tight tabular-nums ${money ? "text-xl" : "text-3xl"} ${
+          tone ? CARD_TONES[tone] : "text-stone-950"
+        }`}
+      >
+        {children}
+      </div>
+      <p className="mt-2 text-[13px] leading-snug text-stone-600">{note}</p>
+      {onClick && (
+        <button
+          type="button"
+          onClick={onClick}
+          className="mt-auto self-start pt-3 text-sm font-semibold text-stone-900 underline hover:text-stone-700"
+        >
+          Ver na lista
+        </button>
+      )}
+    </article>
   );
 }
 
@@ -383,8 +402,6 @@ function Th({ children, width, right = false }: { children: ReactNode; width: st
 }
 
 const TONES = {
-  positive: "text-emerald-800 font-semibold",
-  negative: "text-red-800",
   attention: "text-amber-800 font-semibold",
 };
 
@@ -420,8 +437,8 @@ function Empty({ children }: { children: ReactNode }) {
   );
 }
 
-function amount(value: number) {
-  return value ? amountFormat.format(value) : "—";
+function countLabel(count: number, singular: string, plural: string) {
+  return `${count} ${count === 1 ? singular : plural}`;
 }
 
 function percent(value: number) {
