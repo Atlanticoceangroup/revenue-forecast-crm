@@ -16,7 +16,7 @@ interface WorkbookExportOptions {
   currency?: Currency;
 }
 
-interface WorkbookCell {
+export interface WorkbookCell {
   value: string | number | null;
   style?: number;
 }
@@ -29,7 +29,7 @@ interface PeriodWorkbookOptions {
   criterion: ReportCriterion;
 }
 
-interface WorksheetDefinition {
+export interface WorksheetDefinition {
   name: string;
   rows: WorkbookCell[][];
   widths: number[];
@@ -40,7 +40,7 @@ interface WorksheetDefinition {
   rowHeights?: Record<number, number>;
 }
 
-const STYLE = {
+export const STYLE = {
   normal: 0,
   header: 1,
   currency: 2,
@@ -69,7 +69,7 @@ export async function exportOpportunitiesWorkbook(options: WorkbookExportOptions
   downloadWorkbook(bytes, `crm-relatorio-${businessUnit}-${localDateIso()}.xlsx`);
 }
 
-function downloadWorkbook(bytes: Uint8Array<ArrayBuffer>, filename: string) {
+export function downloadWorkbook(bytes: Uint8Array<ArrayBuffer>, filename: string) {
   const blob = new Blob([bytes], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });
@@ -124,7 +124,7 @@ export async function buildOpportunitiesWorkbook({
   return buildWorkbook(sheets, mixedCurrencies ? null : currency);
 }
 
-async function buildWorkbook(sheets: WorksheetDefinition[], currency: Currency | null) {
+export async function buildWorkbook(sheets: WorksheetDefinition[], currency: Currency | null) {
   const { strToU8, zipSync } = await import("fflate");
   const files: Record<string, Uint8Array> = {
     "[Content_Types].xml": strToU8(contentTypesXml(sheets.length)),
@@ -383,7 +383,7 @@ function createSummarySheet(
   };
 }
 
-function createOpportunitiesSheet(opportunities: Opportunity[]): WorksheetDefinition {
+export function createOpportunitiesSheet(opportunities: Opportunity[]): WorksheetDefinition {
   const headers = [
     "Base operacional",
     "Cliente",
@@ -679,24 +679,24 @@ function stylesXml(currency: Currency | null) {
   );
 }
 
-function cell(value: string | number | null, style: number = STYLE.normal): WorkbookCell {
+export function cell(value: string | number | null, style: number = STYLE.normal): WorkbookCell {
   return { value, style };
 }
-function empty(): WorkbookCell {
+export function empty(): WorkbookCell {
   return { value: null };
 }
-function businessUnitLabel(value: BusinessUnit) {
+export function businessUnitLabel(value: BusinessUnit) {
   return BUSINESS_UNITS.find((unit) => unit.id === value)?.label ?? value;
 }
 
-function excelDateSerial(value?: string) {
+export function excelDateSerial(value?: string) {
   if (!value) return null;
   const [year, month, day] = value.slice(0, 10).split("-").map(Number);
   if (!year || !month || !day) return null;
   return Date.UTC(year, month - 1, day) / 86400000 + 25569;
 }
 
-function excelDateTimeSerial(value: Date) {
+export function excelDateTimeSerial(value: Date) {
   return value.getTime() / 86400000 + 25569;
 }
 
@@ -721,7 +721,7 @@ function stageStyle(stage: Opportunity["stage"]) {
   return STYLE.normal;
 }
 
-function localDateIso() {
+export function localDateIso() {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
@@ -734,7 +734,7 @@ function monthLabel(month: string) {
   );
 }
 
-function columnName(column: number) {
+export function columnName(column: number) {
   let result = "";
   let current = column;
   while (current > 0) {

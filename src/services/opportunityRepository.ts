@@ -14,6 +14,7 @@ import { validateQuotation } from "../utils/money";
 import type {
   ClientDraft,
   ClientOption,
+  ClientRecord,
   CurrentUser,
   FunnelStage,
   OfficialSalesSegment,
@@ -210,6 +211,27 @@ export async function addClient(client: ClientDraft): Promise<ClientOption> {
   });
   localStorage.setItem(OPTION_STORAGE_KEY, JSON.stringify(next));
   return createdClient;
+}
+
+// Todos os clientes com contato e localização. Sem Supabase, só há o nome salvo localmente.
+export async function loadClientDirectory(): Promise<ClientRecord[]> {
+  if (isSupabaseConfigured) {
+    const { data, error, status } = await supabase
+      .from("clients")
+      .select(
+        "id,legal_name,trade_name,tax_id,focal_point,company_phone,contact_email,address,postal_code,city,state,country,notes",
+      )
+      .order("legal_name", { ascending: true });
+    assertNoError(error, status);
+    return ((data ?? []) as SupabaseClient[]).map(toClientRecord);
+  }
+
+  const { clientOptions } = await loadOptionLists();
+  return clientOptions.map((client) => ({
+    id: client.id,
+    legalName: client.legalName,
+    tradeName: client.displayName === client.legalName ? undefined : client.displayName,
+  }));
 }
 
 export async function loadOptionLists(): Promise<OptionLists> {
@@ -579,6 +601,25 @@ function mergeClientOptions(optionLists: OptionLists): ClientOption[] {
     byId.set(option.id, option);
   }
   return [...byId.values()].sort((a, b) => a.displayName.localeCompare(b.displayName, "pt-BR"));
+}
+
+function toClientRecord(client: SupabaseClient): ClientRecord {
+  const text = (value?: string | null) => value?.trim() || undefined;
+  return {
+    id: client.id ?? client.legal_name,
+    legalName: client.legal_name,
+    tradeName: text(client.trade_name),
+    taxId: text(client.tax_id),
+    focalPoint: text(client.focal_point),
+    companyPhone: text(client.company_phone),
+    contactEmail: text(client.contact_email),
+    address: text(client.address),
+    postalCode: text(client.postal_code),
+    city: text(client.city),
+    state: text(client.state),
+    country: text(client.country),
+    notes: text(client.notes),
+  };
 }
 
 function toClientOption(client: SupabaseClient): ClientOption {

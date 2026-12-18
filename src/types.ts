@@ -65,6 +65,23 @@ export interface ClientDraft {
   notes?: string;
 }
 
+// Cadastro completo do cliente, usado no relatório de clientes.
+export interface ClientRecord {
+  id: string;
+  legalName: string;
+  tradeName?: string;
+  taxId?: string;
+  focalPoint?: string;
+  companyPhone?: string;
+  contactEmail?: string;
+  address?: string;
+  postalCode?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  notes?: string;
+}
+
 export interface ClientOption {
   id: string;
   displayName: string;
