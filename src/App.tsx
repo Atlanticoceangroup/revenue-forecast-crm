@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from
 import { BUSINESS_UNITS, DEFAULT_BUSINESS_UNIT } from "./constants";
 import { FiltersBar } from "./components/FiltersBar";
 import { PeriodReport } from "./components/PeriodReport";
+import { FullReports } from "./components/FullReports";
 import { OpportunityList } from "./components/OpportunityList";
 import { MonthlyPanel } from "./components/MonthlyPanel";
 import { Header, type AppTab } from "./components/Header";
@@ -15,6 +16,7 @@ import {
   isSupabaseConfigured,
   lastLoadUsedFallback,
   deleteOpportunity,
+  loadClientDirectory,
   loadOptionLists,
   loadOpportunities,
   persistOpportunities,
@@ -26,7 +28,7 @@ import { useOptionLists } from "./hooks/useOptionLists";
 import type { BusinessUnit, CurrentUser, Filters, FunnelStage, LossReason, Opportunity, OptionLists } from "./types";
 import { closedWithin } from "./utils/metrics";
 import { closingMonths } from "./utils/panelMetrics";
-import { visibleOpportunitiesForUser } from "./utils/opportunityVisibility";
+import { opportunitiesInAllowedBases, visibleOpportunitiesForUser } from "./utils/opportunityVisibility";
 import { applyStageMove } from "./utils/opportunityLifecycle";
 import type { QuickFilter } from "./utils/opportunityStatus";
 import { reportToday } from "./utils/reportingPeriod";
@@ -384,6 +386,16 @@ function AuthenticatedApp({
         )}
         {activeTab === "reports" && (
           <>
+            {canExport && (
+              <FullReports
+                opportunities={opportunitiesInAllowedBases(opportunities, currentUser)}
+                businessUnits={BUSINESS_UNITS.map((unit) => unit.id).filter((id) =>
+                  currentUser.allowedBusinessUnits.includes(id),
+                )}
+                generatedBy={currentUser.name}
+                loadClients={loadClientDirectory}
+              />
+            )}
             {filtersBar}
             <PeriodReport
               opportunities={filteredOpportunities}
