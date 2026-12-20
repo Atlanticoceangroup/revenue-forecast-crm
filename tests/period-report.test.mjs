@@ -320,3 +320,34 @@ test("relatório vazio e acesso de vendedor têm estados explícitos", async () 
   assert.ok(files["xl/workbook.xml"]);
   assert.equal((strFromU8(files["xl/worksheets/sheet3.xml"]).match(/<row /g) ?? []).length, 1);
 });
+
+test("cotação antiga entra no mês em que foi fechada, não no dia do cadastro", () => {
+  const created = api.opportunityLifecycle(null, "Fechado - Ganhou", "2026-03-02", "2026-12-20", "2026-03-20");
+  assert.equal(created.closedAt, "2026-03-20");
+  assert.deepEqual(created.stageHistory, { Prospecção: "2026-03-02", "Fechado - Ganhou": "2026-03-20" });
+  const closed = {
+    ...base,
+    stage: "Fechado - Perdido",
+    closedAt: "2026-11-01",
+    stageHistory: { "Fechado - Perdido": "2026-11-01" },
+  };
+  const fixed = api.opportunityLifecycle(closed, closed.stage, closed.enteredAt, "2026-12-20", "2026-10-15");
+  assert.equal(fixed.closedAt, "2026-10-15");
+  assert.equal(fixed.stageHistory["Fechado - Perdido"], "2026-10-15");
+  // Sem data escolhida, nada muda: fechar pela lista continua usando a data de hoje.
+  assert.equal(api.opportunityLifecycle(base, "Fechado - Ganhou", base.enteredAt, "2026-12-20").closedAt, "2026-12-20");
+  assert.equal(
+    api.opportunityLifecycle(base, "Negociação", base.enteredAt, "2026-12-20", "2026-10-15").closedAt,
+    undefined,
+  );
+});
+
+test("data de fechamento não pode faltar, ser futura nem anterior à entrada", () => {
+  assert.equal(api.closingDateError("2026-03-20", "2026-03-02", "2026-12-20"), null);
+  assert.equal(api.closingDateError("2026-12-20", "2026-12-20", "2026-12-20"), null);
+  assert.match(api.closingDateError("", "2026-03-02", "2026-12-20"), /Informe a data/);
+  assert.equal(api.closingDateError("", "2026-03-02", "2026-12-20", true), null);
+  assert.match(api.closingDateError("2026-12-21", "2026-03-02", "2026-12-20"), /depois de hoje/);
+  assert.match(api.closingDateError("2026-03-01", "2026-03-02", "2026-12-20"), /antes da entrada/);
+  assert.match(api.closingDateError("2026-02-30", "2026-01-02", "2026-12-20"), /válida/);
+});

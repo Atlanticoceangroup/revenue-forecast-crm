@@ -29,7 +29,8 @@ import {
   parseMoney,
   validateQuotation,
 } from "../utils/money";
-import { opportunityLifecycle } from "../utils/opportunityLifecycle";
+import { closingDateError, opportunityLifecycle } from "../utils/opportunityLifecycle";
+import { reportToday } from "../utils/reportingPeriod";
 import { Field } from "./form/Field";
 import { Select } from "./form/Select";
 import { ClientSelect } from "./form/ClientSelect";
@@ -88,6 +89,9 @@ export function AddOpportunityForm({
   const [financialError, setFinancialError] = useState("");
   const [formError, setFormError] = useState("");
   const isClosed = stage.startsWith("Fechado");
+  // Registro antigo já fechado sem data: continua sem data, em vez de ganhar a data de hoje.
+  const keepsUndatedClose = Boolean(isClosed && initial?.stage === stage && !initial.closedAt);
+  const closedAtDefault = initial?.stage === stage ? (initial.closedAt ?? "") : reportToday();
   const probability = stage === "Fechado - Perdido" ? "0" : stage === "Fechado - Ganhou" ? "100" : openProbability;
   const segmentServices = optionLists.servicesBySegment[selectedSegment] ?? [];
 
@@ -132,6 +136,12 @@ export function AddOpportunityForm({
       setFormError("Para fechar como perdido, informe o motivo da perda.");
       return;
     }
+    const closedAt = isClosed ? String(data.get("closedAt") ?? "") : "";
+    const closingError = isClosed ? closingDateError(closedAt, enteredAt, reportToday(), keepsUndatedClose) : null;
+    if (closingError) {
+      setFormError(closingError);
+      return;
+    }
     const opportunity: Opportunity = {
       id: opportunityId,
       businessUnit,
@@ -156,7 +166,7 @@ export function AddOpportunityForm({
       priority: data.get("priority") as Priority,
       temperature: data.get("temperature") as LeadTemperature,
       lossReason: stage === "Fechado - Perdido" ? (lossReason ?? undefined) : undefined,
-      ...opportunityLifecycle(initial ?? null, stage, enteredAt),
+      ...opportunityLifecycle(initial ?? null, stage, enteredAt, undefined, closedAt || undefined),
     };
     isSubmittingRef.current = true;
     setIsSubmitting(true);
@@ -315,6 +325,17 @@ export function AddOpportunityForm({
           onChange={(event) => setStage(event.target.value as FunnelStage)}
           options={FUNNEL_STAGES}
         />
+        {isClosed && (
+          <Field
+            key={stage}
+            label="Data de fechamento"
+            name="closedAt"
+            type="date"
+            defaultValue={closedAtDefault}
+            max={reportToday()}
+            required={!keepsUndatedClose}
+          />
+        )}
         <Field
           label="Probabilidade (%)"
           name="probability"
