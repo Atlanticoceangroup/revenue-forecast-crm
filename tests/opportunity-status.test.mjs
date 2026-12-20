@@ -259,3 +259,26 @@ test("formulário troca a base só para quem tem as duas", () => {
   assert.doesNotMatch(sellerHtml, /name="businessUnit"/);
   assert.match(sellerHtml, /name="businessUnitLabel"[^>]*readOnly|readOnly[^>]*name="businessUnitLabel"/i);
 });
+
+test("formulário mostra a data de fechamento só quando a cotação está fechada", () => {
+  const closedAtInput = (html) => html.match(/<input[^>]*name="closedAt"[^>]*>/)?.[0] ?? "";
+  const manager = { role: "manager", sellerName: "Ana", allowedBusinessUnits: ["freight_projects"] };
+  assert.doesNotMatch(api.renderForm({ initial: { ...base, id: "open" }, currentUser: manager }), /name="closedAt"/);
+  const won = api.renderForm({
+    initial: { ...base, id: "won", stage: "Fechado - Ganhou", closedAt: "2026-03-20" },
+    currentUser: manager,
+  });
+  assert.match(won, /Data de fechamento/);
+  assert.match(closedAtInput(won), /value="2026-03-20"/);
+  assert.match(closedAtInput(won), /required=""/);
+  const fresh = closedAtInput(api.renderForm({ initialStage: "Fechado - Perdido", currentUser: manager }));
+  assert.match(fresh, /required=""/);
+  assert.match(fresh, /value="\d{4}-\d{2}-\d{2}"/);
+  // Registro antigo fechado sem data não é obrigado a ganhar uma agora.
+  const undated = api.renderForm({
+    initial: { ...base, id: "old", stage: "Fechado - Perdido", lossReason: "preço" },
+    currentUser: manager,
+  });
+  assert.match(closedAtInput(undated), /value=""/);
+  assert.doesNotMatch(closedAtInput(undated), /required/);
+});
